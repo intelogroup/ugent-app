@@ -5,6 +5,7 @@ import DashboardLayout from '@/components/DashboardLayout';
 import BodyAvatar from '@/components/hub/BodyAvatar';
 import DxSheet from '@/components/hub/DxSheet';
 import FindingList from '@/components/hub/FindingList';
+import RegionList from '@/components/hub/RegionList';
 import PatternWheel, { SECTORS } from '@/components/hub/PatternWheel';
 import s from '@/components/hub/hub.module.css';
 import type { HubPayload } from '@/app/api/hub/route';
@@ -107,6 +108,7 @@ export default function HubPage() {
                 <button className={s.whole} aria-pressed={regionId === 'wholebody'} onClick={() => { setRegionId(regionId === 'wholebody' ? null : 'wholebody'); setQuery(''); }}>
                   Whole body
                 </button>
+                <RegionList sex={sex} region={regionId} onRegion={(id) => { setRegionId(id); setQuery(''); }} />
                 <p className={s.credit}>Body art: <a href="https://www.ebi.ac.uk/gxa/home" target="_blank" rel="noreferrer">EMBL-EBI Expression Atlas</a>, CC BY 4.0</p>
               </div>
 

@@ -171,3 +171,12 @@
 .askNext button { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 .err { padding: 2rem 0; font-size: 1rem; }
+
+/* region list */
+.regionList { width: 100%; max-width: 440px; margin-top: 0.75rem; display: grid; gap: 0.6rem; }
+.regionGroupName { margin: 0 0 0.25rem; font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.root .chip { font-size: 0.8125rem; line-height: 1; padding: 0.4rem 0.65rem; border: 1px solid var(--rule); border-radius: 999px; background: #fff; color: var(--ink); }
+.root .chip:hover:not(:disabled) { border-color: var(--ink); }
+.root .chip[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.root .chip:disabled { opacity: 0.35; cursor: not-allowed; }

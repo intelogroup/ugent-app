@@ -1,4 +1,4 @@
-import { REGIONS, bodyDots, disabledFor, dotAt, findingInRegion, regionById } from '@/lib/hub/regions';
+import { REGIONS, REGION_GROUPS, bodyDots, disabledFor, dotAt, findingInRegion, regionById } from '@/lib/hub/regions';
 import { SITES } from '@/lib/hub/sites';
 import systems from '@/lib/hub/systems.json';
 
@@ -34,6 +34,11 @@ describe('regions', () => {
       }
     }
     expect(bodyDots.some((r) => r.id === 'wholebody')).toBe(false);
+  });
+
+  it('every region sits in a listed group, and ear, neck and kidney are their own regions', () => {
+    for (const r of REGIONS) expect(REGION_GROUPS).toContain(r.group);
+    for (const id of ['ear', 'neck-nodes', 'kidney']) expect(regionById(id)).toBeDefined();
   });
 
   it('sex-specific dots are disabled on the other body and live on their own', () => {
