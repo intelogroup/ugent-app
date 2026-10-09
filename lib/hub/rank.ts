@@ -16,7 +16,11 @@ const ABSENT_PENALTY = 1.2; // multiplier on the matching present-weight when an
 export const REMAINING_CUTOFF = 0.35;
 const CUTOFF_STEP = 0.1;
 const CUTOFF_MAX = 0.65;
-export const cutoffFor = (nPresent: number) => Math.min(CUTOFF_MAX, REMAINING_CUTOFF + CUTOFF_STEP * Math.max(0, nPresent - 1));
+// One pick is a hint, not a verdict: a pathognomonic hit for one disease must not hide the classic matches
+// (petechial rash: fat embolism scores 3x meningococcal and used to bury DIC and others). Narrowing starts at 2 picks.
+const SINGLE_PICK_CUTOFF = 0.1;
+export const cutoffFor = (nPresent: number) =>
+  nPresent <= 1 ? SINGLE_PICK_CUTOFF : Math.min(CUTOFF_MAX, REMAINING_CUTOFF + CUTOFF_STEP * (nPresent - 1));
 
 export function buildIndex(data: DiseaseFindings[], parents: Record<string, string> = {}): HubIndex {
   const diseases = new Map<string, Map<string, Finding>>();

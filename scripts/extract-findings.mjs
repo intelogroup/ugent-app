@@ -44,11 +44,11 @@ function normalizeDiseaseName(name) {
   return n.replace(/\s+/g, ' ').trim();
 }
 
-const JUNK_NAMES = /^(n\/a|none|unknown|not applicable|patients?|general|other)\b/i;
+const JUNK_NAMES = /^(n\/a|none|unknown|not applicable|patients?|general|other)\b|year-old|month-old|week-old|day-old|^AI-Generation/i;
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const asArr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
 
-function loadGroups(types) {
+export function loadGroups(types) {
   const groups = new Map();
   for (const line of fs.readFileSync(IN_FILE, 'utf-8').split('\n')) {
     if (!line) continue;

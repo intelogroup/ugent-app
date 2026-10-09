@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readDataFile } from '@/lib/data-source';
-import { applyCanon, type CanonMap } from '@/lib/hub/canon';
+import { applyCanon, HAND_CANON, type CanonMap } from '@/lib/hub/canon';
 import { DISEASE_ALIAS, mergeDiseases, subtypeParents } from '@/lib/hub/diseases';
 import { deriveParents } from '@/lib/hub/hierarchy';
 import type { DiseaseFindings, Finding } from '@/lib/hub/types';
@@ -38,7 +38,7 @@ async function build(): Promise<HubPayload> {
   let sites: Record<string, string[]> = {};
   try { sites = JSON.parse(await readDataFile('finding-sites.json')); } catch { /* sites are optional */ }
   // sourceHashes are not used by the UI: drop them to keep the payload small
-  const diseases = mergeDiseases(applyCanon(raw, canon))
+  const diseases = mergeDiseases(applyCanon(raw, { ...canon, ...HAND_CANON }))
     .filter((d) => d.findings.length)
     .map((d) => ({ ...d, findings: d.findings.map((f) => ({ ...f, sourceHashes: [], ...(sites[f.id]?.length ? { sites: sites[f.id] } : {}) })) }));
   const unique = new Map(diseases.flatMap((d) => d.findings).map((f) => [f.id, f]));

@@ -45,3 +45,12 @@ describe('applyCanon', () => {
     expect(canon.idf.get('fatigue')!).toBeLessThan(raw.idf.get('fatigue')!);
   });
 });
+
+import { HAND_CANON } from '@/lib/hub/canon';
+describe('HAND_CANON', () => {
+  it('folds petechiae into petechial rash so diseases with either word share one finding', () => {
+    const mk = (disease: string, id: string, label: string): DiseaseFindings => ({ disease, topicType: 'DISEASE', findings: [{ id, label, type: 'sign', systems: ['skin'], weight: 'classic', sourceHashes: [] }] });
+    const out = applyCanon([mk('TTP', 'petechiae', 'Petechiae'), mk('DIC', 'petechial-rash', 'Petechial rash')], HAND_CANON);
+    expect(out.map((d) => d.findings[0].id)).toEqual(['petechial-rash', 'petechial-rash']);
+  });
+});

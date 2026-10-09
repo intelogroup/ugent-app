@@ -70,6 +70,7 @@ describe('remaining', () => {
     const row = (disease: string, score: number) => ({ disease, score, matched: 1, contradicted: false });
     const r = [row('A', 10), row('B', 5), row('C', 4)]; // 0.5 and 0.4 of the leader
     expect(remaining(r, 1).map((x) => x.disease)).toEqual(['A', 'B', 'C']);
+    expect(remaining([row('A', 30), row('B', 5), row('C', 2)], 1).map((x) => x.disease)).toEqual(['A', 'B']); // 1 pick keeps down to 10% of the leader, not 35%
     expect(remaining(r, 4).map((x) => x.disease)).toEqual(['A']);
   });
 });
