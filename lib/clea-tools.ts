@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { QuizAttempt } from '@/lib/quizAttempts';
 import { levenshtein } from '@/lib/asr-correct';
 import commonEnglishWords from '@/lib/common-english.json';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 
 const COMMON_ENGLISH = new Set(commonEnglishWords as string[]);
 
@@ -241,8 +242,104 @@ export async function searchBooks(query: string, limit = 4): Promise<string> {
   } catch (e) {
     console.error('qbank search failed', e);
   }
+  try {
+    const myHits = await searchMyQuestions(query, 3, 'all');
+    if (myHits.length) {
+      lines.push(`MyQuestions:\n${myHits.map((q: MyQuestion) => {
+        const wasCorrect = q.yourAnswer === q.correctAnswer;
+        const status = wasCorrect ? 'CORRECT' : `WRONG (you: ${q.yourAnswer ?? '—'}, correct: ${q.correctAnswer})`;
+        return `[${q.form} B${q.block} Q${q.qnum}] ${status}\nQ: ${q.stem.slice(0, 200)}\nRationale: ${q.rationale.slice(0, 300)}`;
+      }).join('\n---\n')}`);
+    }
+  } catch (e) {
+    console.error('myquestions search failed', e);
+  }
   return lines.join('\n\n');
 }
+
+// --- MyQuestions (NBME self-assessment interactive review exports) ---
+// Loads Supabase `nbme_items` (pushed from myquestions/ by
+// scripts/push-myquestions.mjs) — the user's own NBME practice exam history
+// with stems, rationales, and their actual answers. Used for grounding
+// (searchBooks) and tutoring (queryMyQuestions tool).
+
+type MyQuestion = {
+  qnum: number;
+  stem: string;
+  options: { letter: string; text: string; yourPick?: boolean }[];
+  yourAnswer: string | null;
+  correctAnswer: string;
+  rationale: string;
+  itemId: string;
+  itemKey: string;
+  form: string;
+  block: number;
+};
+
+let myQuestionsCache: MyQuestion[] | null = null;
+
+// nbme_items has RLS on with no policies, so it needs the service-role client.
+// ponytail: whole table (~2400 rows) cached per server instance; move scoring
+// into Postgres full-text search if the table grows past a few thousand rows.
+async function loadMyQuestions(): Promise<MyQuestion[]> {
+  if (myQuestionsCache) return myQuestionsCache;
+  const supabase = createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  );
+  const all: MyQuestion[] = [];
+  const windowSize = 1000;
+  for (let start = 0; ; start += windowSize) {
+    const { data, error } = await supabase
+      .from('nbme_items')
+      .select('item_id, item_key, form, block, qnum, stem, options, correct_answer, your_answer, rationale')
+      .order('item_id')
+      .range(start, start + windowSize - 1);
+    if (error) throw error;
+    for (const r of data ?? []) {
+      all.push({
+        qnum: r.qnum, stem: r.stem, options: r.options, yourAnswer: r.your_answer, correctAnswer: r.correct_answer,
+        rationale: r.rationale, itemId: r.item_id, itemKey: r.item_key, form: r.form, block: r.block,
+      });
+    }
+    if (!data || data.length < windowSize) break;
+  }
+  myQuestionsCache = all;
+  return all;
+}
+
+async function searchMyQuestions(query: string, limit: number, filter: 'all' | 'wrong' | 'correct'): Promise<MyQuestion[]> {
+  const items = await loadMyQuestions();
+  if (items.length === 0) return [];
+
+  const words = query.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter((w) => w && !STOPWORDS.has(w));
+  if (words.length === 0) return [];
+
+  const scored = items.map((item) => {
+    const haystack = `${item.stem} ${item.rationale}`.toLowerCase();
+    const matched = words.filter((w) => containsWord(haystack, w));
+    return { item, matched, score: matched.length };
+  });
+
+  const maxScore = Math.max(0, ...scored.map((s) => s.score));
+  if (maxScore === 0) return [];
+
+  const threshold = Math.max(2, Math.ceil(words.length * 0.3));
+
+  return scored
+    .filter((s) => s.score >= threshold)
+    .filter((s) => {
+      if (filter === 'wrong') return s.item.yourAnswer !== s.item.correctAnswer;
+      if (filter === 'correct') return s.item.yourAnswer === s.item.correctAnswer;
+      return true;
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((s) => s.item);
+}
+
+export { searchMyQuestions };
 
 export const searchPathoma = tool({
   description:
@@ -347,6 +444,35 @@ export const queryQbank = tool({
     'Look up USMLE quiz questions by subject/system/difficulty, or full-text search question+explanation content with `query` to find facts buried in an explanation.',
   inputSchema: QBANK_INPUT,
   execute: runQbankQuery,
+});
+
+const MY_QUESTIONS_INPUT = z.object({
+  query: z.string().describe('Keyword or phrase to search in NBME question stems and rationales'),
+  filter: z.enum(['all', 'wrong', 'correct']).default('all').describe('all = any question, wrong = only questions you got wrong, correct = only questions you got right'),
+  limit: z.number().int().min(1).max(10).default(5),
+});
+
+export const queryMyQuestions = tool({
+  description:
+    'Search your own NBME self-assessment question history (all forms) by keyword. Returns stems, your answer, correct answer, and rationales from your actual practice exams. Use this to review past mistakes, tutor on weak areas, or find questions on specific topics you have already seen.',
+  inputSchema: MY_QUESTIONS_INPUT,
+  execute: async ({ query, filter, limit }) => {
+    const hits = await searchMyQuestions(query, limit, filter as 'all' | 'wrong' | 'correct');
+    if (hits.length === 0) return { note: 'No matching questions found in your NBME history.', hits: [] };
+    return {
+      hits: hits.map((q: MyQuestion) => ({
+        form: q.form,
+        block: q.block,
+        qnum: q.qnum,
+        stem: q.stem,
+        options: q.options,
+        yourAnswer: q.yourAnswer,
+        correctAnswer: q.correctAnswer,
+        wasCorrect: q.yourAnswer === q.correctAnswer,
+        rationale: q.rationale,
+      })),
+    };
+  },
 });
 
 // Bridges topic-router's canonical system labels (see canonicalizeSystem) -> the

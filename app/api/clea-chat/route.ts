@@ -14,7 +14,7 @@ import {
 import { generateTextWithFallback } from '@/lib/llm-fallback';
 import type { ActivitySnapshot } from '@/lib/watch-context';
 import type { QuizAttempt } from '@/lib/quizAttempts';
-import { queryQbank, queryCurriculum, searchPathoma, searchFirstAid, searchPubMed, makeQueryMyAttempts, makeQueryCurriculumProgress, searchBooks, makeQueryQbank } from '@/lib/clea-tools';
+import { queryQbank, queryCurriculum, searchPathoma, searchFirstAid, searchPubMed, makeQueryMyAttempts, makeQueryCurriculumProgress, searchBooks, makeQueryQbank, queryMyQuestions } from '@/lib/clea-tools';
 import { routeTopic } from '@/lib/topic-router';
 import { correctText } from '@/lib/asr-correct';
 import { loadChat, saveChat, loadSummary, saveSummary, deleteChat } from '@/lib/clea-chat-store';
@@ -311,7 +311,7 @@ export async function POST(request: NextRequest) {
       // parameterized UIMessage<...> generic; without one, TS can't unify
       // our concrete tool() definitions with its default unknown/unknown
       // shape even though they're structurally compatible at runtime.
-      tools: { queryQbank, queryCurriculum, searchPathoma, searchFirstAid, searchPubMed, queryMyAttempts, queryCurriculumProgress } as unknown as Record<string, never>,
+      tools: { queryQbank, queryCurriculum, searchPathoma, searchFirstAid, searchPubMed, queryMyAttempts, queryCurriculumProgress, queryMyQuestions } as unknown as Record<string, never>,
     });
   } catch (error) {
     if (error instanceof TypeValidationError) {
@@ -330,8 +330,8 @@ export async function POST(request: NextRequest) {
   // Pre-narrow qbank lookups to the router-predicted system when the model omits
   // one (no-op if the prediction can't be mapped to a qbank system vocab).
   const scopedQueryQbank = makeQueryQbank(predictedSystem);
-  const sharedTools = { queryQbank: scopedQueryQbank, queryCurriculum, searchPathoma, searchFirstAid, queryMyAttempts, queryCurriculumProgress };
-  const chatTools = { queryQbank: scopedQueryQbank, queryCurriculum, queryMyAttempts, queryCurriculumProgress, searchPubMed };
+  const sharedTools = { queryQbank: scopedQueryQbank, queryCurriculum, searchPathoma, searchFirstAid, queryMyAttempts, queryCurriculumProgress, queryMyQuestions };
+  const chatTools = { queryQbank: scopedQueryQbank, queryCurriculum, queryMyAttempts, queryCurriculumProgress, searchPubMed, queryMyQuestions };
 
   // Quiz-explain turns are exactly where "never quote the vignette" /
   // "never lead with the answer" get violated, and the filler-ack already
