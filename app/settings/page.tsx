@@ -1,9 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import DashboardLayout from '@/components/DashboardLayout';
 import Avatar from '@/components/Avatar';
 import BillingTab from '@/components/BillingTab';
+import { Chip, RowsSkeleton, Tabs, Toggle, Button } from '@/components/ui';
+import { createClient } from '@/lib/supabase/client';
 import {
   UserIcon,
   BellIcon,
@@ -11,6 +14,26 @@ import {
   Cog6ToothIcon,
   CreditCardIcon
 } from '@heroicons/react/24/outline';
+
+const TABS = [
+  { id: 'account', label: 'Account', icon: UserIcon },
+  { id: 'billing', label: 'Billing', icon: CreditCardIcon },
+  { id: 'notifications', label: 'Notifications', icon: BellIcon },
+  { id: 'security', label: 'Security', icon: ShieldCheckIcon },
+];
+
+/**
+ * The signed-in identity, derived the same way the sidebar derives it:
+ * the name the account was created with (Supabase user metadata), falling
+ * back to the email prefix. Presentation only — the Account tab shows
+ * who you are; it edits nothing.
+ */
+function displayNameFor(user: User): string {
+  const meta = user.user_metadata ?? {};
+  const fromMeta = (meta.full_name as string) || (meta.name as string) || '';
+  if (fromMeta.trim()) return fromMeta.trim();
+  return user.email?.split('@')[0] ?? 'You';
+}
 
 export default function SettingsPage() {
   // Checkout success returns to /settings?tab=billing — honor it in the
@@ -22,12 +45,33 @@ export default function SettingsPage() {
       : 'account',
   );
 
-  const tabs = [
-    { id: 'account', name: 'Account', icon: UserIcon },
-    { id: 'billing', name: 'Billing', icon: CreditCardIcon },
-    { id: 'notifications', name: 'Notifications', icon: BellIcon },
-    { id: 'security', name: 'Security', icon: ShieldCheckIcon },
-  ];
+  const [user, setUser] = useState<User | null>(null);
+  const [identityState, setIdentityState] = useState<'loading' | 'ready' | 'failed'>('loading');
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setUser(data.user);
+        setIdentityState(data.user ? 'ready' : 'failed');
+      })
+      .catch(() => {
+        if (!cancelled) setIdentityState('failed');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Notification preferences are local-only today (the old tab persisted
+  // nothing); the Toggle primitive is controlled, so the state lives here
+  // with the same defaults the checkboxes shipped with.
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [studyReminders, setStudyReminders] = useState(true);
+  const [aiInsights, setAiInsights] = useState(true);
 
   return (
     <DashboardLayout>
@@ -42,60 +86,52 @@ export default function SettingsPage() {
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-neutral-200">
-          <div className="flex gap-6">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 pb-4 border-b-2 transition-colors ${
-                  activeTab === tab.id
-                    ? 'border-primary-600 text-primary-600'
-                    : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                }`}
-              >
-                <tab.icon className="w-5 h-5" />
-                <span className="font-medium">{tab.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <Tabs tabs={TABS} value={activeTab} onChange={setActiveTab} ariaLabel="Settings sections" />
 
         {/* Content */}
         <div className="space-y-6">
           {activeTab === 'account' && (
             <>
-              <div className="card">
-                <h2 className="text-xl font-semibold text-neutral-900 mb-4">Account Information</h2>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4 pb-4 border-b border-neutral-100">
-                    <Avatar size="lg" />
+              {identityState === 'loading' ? (
+                <RowsSkeleton rows={3} />
+              ) : identityState === 'failed' || !user ? (
+                <div className="card">
+                  <h2 className="text-xl font-semibold text-neutral-900 mb-2">Account Information</h2>
+                  <p className="text-sm text-neutral-600">
+                    We could not load your account details. Please refresh the page.
+                  </p>
+                </div>
+              ) : (
+                <div className="card">
+                  <h2 className="text-xl font-semibold text-neutral-900 mb-4">Account Information</h2>
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4 pb-4 border-b border-neutral-100">
+                      <Avatar
+                        size="lg"
+                        user={{
+                          id: user.id,
+                          firstName: displayNameFor(user),
+                          profilePictureUrl: user.user_metadata?.avatar_url ?? null,
+                        }}
+                      />
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium text-neutral-900">{displayNameFor(user)}</p>
+                        <Chip>Student</Chip>
+                      </div>
+                    </div>
                     <div>
-                      <p className="text-sm font-medium text-neutral-900">Student</p>
-                      <p className="text-xs text-neutral-500"></p>
+                      <p className="text-sm font-medium text-neutral-700 mb-1">Email</p>
+                      <p className="text-body text-ink">{user.email}</p>
+                      <p className="text-xs text-neutral-500 mt-1">Managed by your sign-in</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-neutral-700 mb-1">Name</p>
+                      <p className="text-body text-ink">{displayNameFor(user)}</p>
+                      <p className="text-xs text-neutral-500 mt-1">Contact support to update your name</p>
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-2">Email</label>
-                    <input
-                      type="email"
-                      value=""
-                      disabled
-                      className="w-full px-4 py-2 border border-neutral-300 rounded-lg bg-neutral-50 text-neutral-600"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-neutral-700 mb-2">Name</label>
-                    <input
-                      type="text"
-                      value=""
-                      disabled
-                      className="w-full px-4 py-2 border border-neutral-300 rounded-lg bg-neutral-50 text-neutral-600"
-                    />
-                    <p className="text-xs text-neutral-500 mt-1">Contact support to update your name</p>
-                  </div>
                 </div>
-              </div>
+              )}
             </>
           )}
 
@@ -104,36 +140,30 @@ export default function SettingsPage() {
           {activeTab === 'notifications' && (
             <div className="card">
               <h2 className="text-xl font-semibold text-neutral-900 mb-4">Notification Preferences</h2>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between py-3 border-b border-neutral-100">
-                  <div>
-                    <p className="font-medium text-neutral-900">Email Notifications</p>
-                    <p className="text-sm text-neutral-500">Receive updates about your progress</p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" className="sr-only peer" defaultChecked />
-                    <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                  </label>
+              <div>
+                <div className="border-b border-neutral-100 py-3">
+                  <Toggle
+                    label="Email Notifications"
+                    description="Receive updates about your progress"
+                    checked={emailNotifications}
+                    onChange={setEmailNotifications}
+                  />
                 </div>
-                <div className="flex items-center justify-between py-3 border-b border-neutral-100">
-                  <div>
-                    <p className="font-medium text-neutral-900">Study Reminders</p>
-                    <p className="text-sm text-neutral-500">Get reminded to study daily</p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" className="sr-only peer" defaultChecked />
-                    <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                  </label>
+                <div className="border-b border-neutral-100 py-3">
+                  <Toggle
+                    label="Study Reminders"
+                    description="Get reminded to study daily"
+                    checked={studyReminders}
+                    onChange={setStudyReminders}
+                  />
                 </div>
-                <div className="flex items-center justify-between py-3">
-                  <div>
-                    <p className="font-medium text-neutral-900">AI Insights</p>
-                    <p className="text-sm text-neutral-500">Receive AI-powered recommendations</p>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" className="sr-only peer" defaultChecked />
-                    <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
-                  </label>
+                <div className="py-3">
+                  <Toggle
+                    label="AI Insights"
+                    description="Recommendations from your attempt history"
+                    checked={aiInsights}
+                    onChange={setAiInsights}
+                  />
                 </div>
               </div>
             </div>
@@ -148,9 +178,7 @@ export default function SettingsPage() {
                   <p className="text-sm text-neutral-600 mb-4">
                     Use Supabase authentication to manage your password securely.
                   </p>
-                  <button className="text-primary-600 hover:text-primary-700 font-medium">
-                    Change Password
-                  </button>
+                  <Button variant="ghost">Change Password</Button>
                 </div>
               </div>
             </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Button, Chip, RowsSkeleton, StatBlock, StatSkeleton } from '@/components/ui';
 
 interface BillingStatus {
   planId: 'free' | 'pro' | 'premium';
@@ -76,9 +77,10 @@ export default function BillingTab() {
 
   if (!status) {
     return (
-      <div className="card">
-        <h2 className="text-xl font-semibold text-neutral-900 mb-2">Billing</h2>
-        <p className="text-sm text-neutral-600">Loading your plan…</p>
+      <div className="space-y-6">
+        <StatSkeleton />
+        <StatSkeleton />
+        <RowsSkeleton rows={2} />
       </div>
     );
   }
@@ -96,41 +98,35 @@ export default function BillingTab() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <h2 className="text-xl font-semibold text-neutral-900 mb-4">Current plan</h2>
-        <div className="flex items-baseline gap-3 mb-1">
-          <p className="text-2xl font-bold text-neutral-900">{status.planName}</p>
-          <p className="text-sm text-neutral-500">
-            {status.planPriceMonthlyUsd > 0
-              ? `$${status.planPriceMonthlyUsd} / month`
-              : 'No charge'}
-          </p>
-          <span className="text-xs font-medium text-primary-700 bg-primary-50 px-2 py-1 rounded-full">
-            {STATUS_LABEL[status.status] ?? status.status}
+      <StatBlock
+        label={
+          status.planPriceMonthlyUsd > 0
+            ? `Current plan — $${status.planPriceMonthlyUsd} / month`
+            : 'Current plan — no charge'
+        }
+        value={status.planName}
+        delta={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <Chip tone="accent">{STATUS_LABEL[status.status] ?? status.status}</Chip>
+            {isPaid && <span className="text-text-muted">Current period ends {periodEnd}.</span>}
           </span>
-        </div>
-        {isPaid && (
-          <p className="text-sm text-neutral-500">
-            Current period ends {periodEnd}.
-          </p>
-        )}
-      </div>
+        }
+      />
 
       <div className="card">
         <h2 className="text-xl font-semibold text-neutral-900 mb-4">Live avatar minutes</h2>
         {isPaid ? (
           <div className="space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="text-neutral-700">
-                {status.monthlyUsedMinutes} of {status.monthlyCapMinutes} minutes used
+            <p className="font-display text-stat font-semibold leading-none text-ink tabular-nums">
+              {status.monthlyRemainingMinutes.toLocaleString('en-US')}
+              <span className="ml-2 align-middle font-sans text-caption font-normal text-text-muted">
+                of {status.monthlyCapMinutes.toLocaleString('en-US')} minutes remaining —{' '}
+                {status.monthlyUsedMinutes.toLocaleString('en-US')} used
               </span>
-              <span className="font-medium text-neutral-900">
-                {status.monthlyRemainingMinutes} remaining
-              </span>
-            </div>
+            </p>
             <div className="w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-primary-600 rounded-full"
+                className="h-full bg-action rounded-full"
                 style={{ width: `${monthlyPct}%` }}
               />
             </div>
@@ -140,14 +136,13 @@ export default function BillingTab() {
             </p>
           </div>
         ) : (
-          <div className="space-y-2">
-            <p className="text-sm text-neutral-700">
-              One-time trial: {status.trialUsedMinutes} of{' '}
-              {status.trialGrantedMinutes} minutes used —{' '}
-              <span className="font-medium text-neutral-900">
-                {status.trialRemainingMinutes} remaining
+          <div className="space-y-3">
+            <p className="font-display text-stat font-semibold leading-none text-ink tabular-nums">
+              {status.trialRemainingMinutes.toLocaleString('en-US')}
+              <span className="ml-2 align-middle font-sans text-caption font-normal text-text-muted">
+                of {status.trialGrantedMinutes.toLocaleString('en-US')} one-time trial minutes
+                remaining — {status.trialUsedMinutes.toLocaleString('en-US')} used
               </span>
-              .
             </p>
             <p className="text-xs text-neutral-500">
               The trial is granted once per account and does not renew.
@@ -164,9 +159,9 @@ export default function BillingTab() {
             {isPaid ? 'Change plan' : 'Upgrade'}
           </Link>
           {status.hasBillingAccount && (
-            <button onClick={openPortal} disabled={portalBusy} className="btn-secondary">
-              {portalBusy ? 'Opening…' : 'Manage subscription / cancel'}
-            </button>
+            <Button variant="secondary" onClick={openPortal} loading={portalBusy}>
+              Manage subscription / cancel
+            </Button>
           )}
         </div>
         {portalError && <p className="text-sm text-red-600 mt-3">{portalError}</p>}
