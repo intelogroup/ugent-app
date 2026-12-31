@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 // Mock the model factories
 vi.mock('@ai-sdk/deepseek', () => ({
@@ -20,7 +20,7 @@ vi.mock('ai', () => ({
 }));
 
 import { generateText } from 'ai';
-import { generateTextWithFallback, _resetFallbackState } from '@/lib/llm-fallback';
+import { generateTextWithFallback, resolveLlmConfig, _resetFallbackState } from '@/lib/llm-fallback';
 
 const mockGenerateText = vi.mocked(generateText);
 
@@ -89,5 +89,50 @@ describe('generateTextWithFallback', () => {
         temperature: 0.7,
       }),
     );
+  });
+});
+
+describe('env config — provider/model selectable without a code edit', () => {
+  const KEYS = ['CLEA_LLM_PRIMARY_PROVIDER', 'CLEA_LLM_PRIMARY_MODEL', 'CLEA_LLM_FALLBACK_PROVIDER', 'CLEA_LLM_FALLBACK_MODEL'];
+
+  afterEach(() => {
+    for (const k of KEYS) delete process.env[k];
+    _resetFallbackState();
+  });
+
+  it('defaults preserve the historical production behavior', () => {
+    expect(resolveLlmConfig({})).toEqual({
+      primaryProvider: 'deepseek',
+      primaryModel: 'deepseek-v4-flash',
+      fallbackProvider: 'openai',
+      fallbackModel: 'gpt-4o-mini',
+    });
+  });
+
+  it('an unknown provider value falls back to the default provider', () => {
+    expect(resolveLlmConfig({ CLEA_LLM_PRIMARY_PROVIDER: 'bogus' }).primaryProvider).toBe('deepseek');
+  });
+
+  it('primary can be switched to the OpenAI route + gpt-6-luna by config alone', async () => {
+    process.env.CLEA_LLM_PRIMARY_PROVIDER = 'openai';
+    process.env.CLEA_LLM_PRIMARY_MODEL = 'gpt-6-luna';
+    impl.fn = () => Promise.resolve({ text: 'ok' });
+    const result = await generateTextWithFallback({ prompt: 'test' });
+    expect(result).toEqual({ text: 'ok' });
+    expect(mockGenerateText).toHaveBeenCalledTimes(1);
+    expect(mockGenerateText.mock.calls[0][0].model).toMatchObject({ type: 'openai', model: 'gpt-6-luna' });
+  });
+
+  it('fallback model is configurable too', async () => {
+    process.env.CLEA_LLM_FALLBACK_MODEL = 'gpt-6-luna';
+    let callCount = 0;
+    impl.fn = () => {
+      callCount++;
+      if (callCount === 1) return Promise.reject(new Error('primary down'));
+      return Promise.resolve({ text: 'fallback ok' });
+    };
+    const result = await generateTextWithFallback({ prompt: 'test' });
+    expect(result).toEqual({ text: 'fallback ok' });
+    expect(mockGenerateText.mock.calls[1][0].model).toMatchObject({ type: 'openai', model: 'gpt-6-luna' });
   });
 });

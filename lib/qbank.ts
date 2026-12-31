@@ -52,6 +52,25 @@ function shuffle<T>(arr: T[]): T[] {
   return copy;
 }
 
+// Fetch one question by its bank id (the Supabase row id, surfaced as
+// `textHash`/`id` everywhere else in this module). Returns the FULL row —
+// including correctAnswer and per-option isCorrect flags — so this is a
+// server-side-only data-layer function: callers must strip key material
+// before anything reaches the model or the client (lib/clea-tools.ts's
+// get_question does exactly that; check_answer grades against the key in
+// code and never returns it).
+export async function getQuestionById(id: string): Promise<ClassifiedQuestion | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('questions')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return fromRow(data);
+}
+
 export async function queryQuestions(opts: {
   subject?: string;
   system?: string;

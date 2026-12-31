@@ -13,6 +13,7 @@ function Consumer() {
         onClick={() =>
           setActivity({
             page: 'quiz',
+            questionId: null,
             questionNumber: 3,
             totalQuestions: 20,
             subject: 'Cardiovascular',
@@ -116,6 +117,7 @@ describe('buildQuizSnapshot', () => {
     );
     expect(snapshot).toEqual<ActivitySnapshot>({
       page: 'quiz',
+      questionId: null,
       questionNumber: 3,
       totalQuestions: 20,
       subject: 'Cardiovascular',

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { tool, embed } from 'ai';
 import { openai } from '@ai-sdk/openai';
-import { queryQuestions } from '@/lib/qbank';
+import { queryQuestions, getQuestionById } from '@/lib/qbank';
 import { readDataFile } from '@/lib/data-source';
 import { analyzeQuestions, getSystemDiseaseMap } from '@/lib/curriculum/analyzer';
 import { generateCurriculum } from '@/lib/curriculum/generator';
@@ -341,6 +341,16 @@ async function searchMyQuestions(query: string, limit: number, filter: 'all' | '
 
 export { searchMyQuestions };
 
+const BOOK_FILES = {
+  pathoma: 'pathoma_text.jsonl',
+  firstaid: 'firstaid_text.jsonl',
+} as const;
+type BookName = keyof typeof BOOK_FILES;
+
+async function runBookSearch(book: BookName, query: string, limit: number): Promise<{ hits: { page: number; excerpt: string }[] }> {
+  return { hits: await searchTextFile(BOOK_FILES[book], book, query, limit) };
+}
+
 export const searchPathoma = tool({
   description:
     'Full-text search Pathoma (scanned textbook pages) for a topic or keyword, to explain USMLE Step 1 pathology concepts.',
@@ -348,9 +358,7 @@ export const searchPathoma = tool({
     query: z.string().describe('Keyword or phrase to search for, e.g. "hyperplasia"'),
     limit: z.number().int().min(1).max(10).default(5),
   }),
-  execute: async ({ query, limit }) => ({
-    hits: await searchTextFile('pathoma_text.jsonl', 'pathoma', query, limit),
-  }),
+  execute: ({ query, limit }) => runBookSearch('pathoma', query, limit),
 });
 
 export const searchFirstAid = tool({
@@ -360,9 +368,37 @@ export const searchFirstAid = tool({
     query: z.string().describe('Keyword or phrase to search for, e.g. "Turner syndrome"'),
     limit: z.number().int().min(1).max(10).default(5),
   }),
-  execute: async ({ query, limit }) => ({
-    hits: await searchTextFile('firstaid_text.jsonl', 'firstaid', query, limit),
+  execute: ({ query, limit }) => runBookSearch('firstaid', query, limit),
+});
+
+// Consolidated book tool (ruled name: search_book) — one registry entry with
+// the book as a parameter instead of two near-identical tools. The legacy
+// searchPathoma/searchFirstAid exports above stay functional for existing
+// callers and tests; new prompt/route wiring uses this one.
+export const searchBook = tool({
+  description:
+    'Search the reference books (Pathoma and/or First Aid for USMLE Step 1) for a topic or keyword, to explain Step 1 concepts from the source material.',
+  inputSchema: z.object({
+    book: z.enum(['pathoma', 'firstaid', 'both']).default('both').describe('Which book to search'),
+    query: z.string().describe('Keyword or phrase to search for, e.g. "hyperplasia"'),
+    limit: z.number().int().min(1).max(10).default(5),
   }),
+  execute: async ({ book, query, limit }) => {
+    if (book !== 'both') {
+      const { hits } = await runBookSearch(book, query, limit);
+      return { hits: hits.map((h) => ({ book, page: h.page, excerpt: h.excerpt })) };
+    }
+    const [pathoma, firstAid] = await Promise.all([
+      runBookSearch('pathoma', query, limit),
+      runBookSearch('firstaid', query, limit),
+    ]);
+    return {
+      hits: [
+        ...pathoma.hits.map((h) => ({ book: 'pathoma' as const, page: h.page, excerpt: h.excerpt })),
+        ...firstAid.hits.map((h) => ({ book: 'firstaid' as const, page: h.page, excerpt: h.excerpt })),
+      ],
+    };
+  },
 });
 
 const PUBMED_MIN_YEAR = 2020;
@@ -509,95 +545,233 @@ export function makeQueryQbank(predictedSystem: string | null) {
   });
 }
 
+// --- Deterministic grading (ruled tools: get_question / check_answer) ---
+// Jim's ruling: grading is deterministic code behind the harness, never the
+// model's judgment and never a client-computed boolean the server trusts.
+// The answer key lives only in the data layer (lib/qbank.ts) and in this
+// module's server-side execute functions — get_question strips it from its
+// output, check_answer compares against it in code and returns only the
+// verdict + the bank explanation the tutor may speak.
+
+type KeyedQuestion = {
+  options: { text: string; isCorrect: boolean }[];
+  correctAnswer: string;
+};
+
+function normalizeAnswerText(s: string): string {
+  return s.toLowerCase().replace(/\s+/g, ' ').trim().replace(/\.+$/, '');
+}
+
+// The index of the correct option, from the isCorrect flag (the bank's
+// primary key representation). Falls back to correctAnswer — a letter or an
+// option's text — for rows whose flags were never populated. -1 = no usable
+// key on this row.
+function correctOptionIndex(question: KeyedQuestion): number {
+  const flagged = question.options.findIndex((o) => o.isCorrect);
+  if (flagged >= 0) return flagged;
+  const key = (question.correctAnswer ?? '').trim();
+  if (/^[a-zA-Z]$/.test(key)) {
+    const idx = key.toUpperCase().charCodeAt(0) - 65;
+    return idx < question.options.length ? idx : -1;
+  }
+  if (key) {
+    const nk = normalizeAnswerText(key);
+    return question.options.findIndex((o) => normalizeAnswerText(o.text) === nk);
+  }
+  return -1;
+}
+
+// Grade a submitted answer against the bank key, in code. `submitted` may be
+// a letter ("B", "b", "B)"), an option's full text, or a letter prefixing the
+// text ("B. Aspirin") — all forms a student (or a transcribing mic) produces.
+// Returns null when the row carries no usable key, so callers can say
+// "ungradable" instead of guessing a verdict.
+export function gradeAnswer(question: KeyedQuestion, submitted: string): boolean | null {
+  const correctIdx = correctOptionIndex(question);
+  if (correctIdx < 0) return null;
+
+  const raw = submitted.trim();
+  if (!raw) return false;
+
+  // 1. Whole-string text match first — a full option text that happens to
+  //    start with the letter A ("Aspirin") must not be misread as "letter A".
+  const wholeIdx = question.options.findIndex((o) => normalizeAnswerText(o.text) === normalizeAnswerText(raw));
+  if (wholeIdx >= 0) return wholeIdx === correctIdx;
+
+  // 2. Bare letter: "B", "b", "(C)".
+  const bareLetter = raw.match(/^\(?([a-zA-Z])\)?$/);
+  if (bareLetter) return bareLetter[1].toUpperCase().charCodeAt(0) - 65 === correctIdx;
+
+  // 3. Letter + separator + text: "B. Aspirin", "B) Aspirin", "B Aspirin".
+  //    If the text names an actual option it is the more specific signal (a
+  //    mis-transcribed letter shouldn't override the words actually said);
+  //    if it names none, grade the letter.
+  const prefixed = raw.match(/^\(?([a-zA-Z])(?:\s*[).\]:]\s*|\s+)(.+)$/);
+  if (prefixed) {
+    const restIdx = question.options.findIndex((o) => normalizeAnswerText(o.text) === normalizeAnswerText(prefixed[2]));
+    if (restIdx >= 0) return restIdx === correctIdx;
+    return prefixed[1].toUpperCase().charCodeAt(0) - 65 === correctIdx;
+  }
+  return false;
+}
+
+export const getQuestion = tool({
+  description:
+    'Fetch one USMLE practice question by its bank id to serve it to the student. Returns the question text, lettered answer options, and any images. It never returns the answer key — grade the student\'s answer afterwards with check_answer.',
+  inputSchema: z.object({
+    id: z.string().describe('The question id, e.g. the id returned by queryQbank or shown for the on-screen question'),
+  }),
+  execute: async ({ id }) => {
+    const q = await getQuestionById(id);
+    if (!q) return { found: false as const };
+    return {
+      found: true as const,
+      id,
+      subject: q.subject,
+      system: q.system,
+      difficulty: q.difficulty,
+      text: q.text,
+      // Options are re-mapped to letter+text only: the isCorrect flags (the
+      // key) are stripped here and never enter the model's context.
+      options: q.options.map((o, i) => ({ letter: String.fromCharCode(65 + i), text: o.text })),
+      images: q.images,
+    };
+  },
+});
+
+export const checkAnswer = tool({
+  description:
+    'Grade the student\'s answer to a practice question against the bank\'s answer key. This is the ONLY way to state whether an answer is right or wrong — never grade from your own judgment. Returns the verdict and the bank explanation to teach from.',
+  inputSchema: z.object({
+    questionId: z.string().describe('The question id the student is answering'),
+    answer: z.string().describe('The student\'s answer: an option letter (e.g. "B") or the full option text'),
+  }),
+  execute: async ({ questionId, answer }) => {
+    const q = await getQuestionById(questionId);
+    if (!q) return { found: false as const };
+    const correct = gradeAnswer(q, answer);
+    if (correct === null) {
+      return { found: true as const, graded: false as const, note: 'This question has no usable answer key, so it cannot be graded.' };
+    }
+    // Verdict + explanation only. The key itself (correctAnswer / isCorrect)
+    // is compared in code above and never included in this payload.
+    return { found: true as const, graded: true as const, correct, explanation: q.explanation };
+  },
+});
+
 // Factory instead of a shared tool instance: attempts must come from the
 // current request's own user, not a module-level cache — a single mutable
 // cache shared across concurrent requests would leak one student's stats
 // into another student's session. Called fresh per-request in the chat route
 // with that request's own server-loaded attempts closed over.
+async function runMyAttemptsQuery(attempts: QuizAttempt[]) {
+  if (attempts.length === 0) return { note: 'No quiz sessions yet.', sessions: [], subjectBreakdown: [] };
+  const total = attempts.length;
+  const totalQ = attempts.reduce((s, a) => s + a.total, 0);
+  const totalCorrect = attempts.reduce((s, a) => s + a.correct, 0);
+  const overallPct = totalQ > 0 ? Math.round((totalCorrect / totalQ) * 100) : 0;
+  const last5 = attempts.slice(-5).reverse().map((a, i) => ({
+    session: total - i,
+    date: new Date(a.timestamp).toLocaleDateString(),
+    subject: a.subject ?? 'mixed',
+    system: a.system ?? 'any',
+    score: `${a.correct}/${a.total} (${a.total > 0 ? Math.round((a.correct / a.total) * 100) : 0}%)`,
+  }));
+  const bySubject: Record<string, { total: number; correct: number }> = {};
+  for (const a of attempts) {
+    const key = a.subject ?? 'mixed';
+    if (!bySubject[key]) bySubject[key] = { total: 0, correct: 0 };
+    bySubject[key].total += a.total;
+    bySubject[key].correct += a.correct;
+  }
+  const subjectBreakdown = Object.entries(bySubject)
+    .map(([subject, v]) => ({
+      subject,
+      total: v.total,
+      accuracy: v.total > 0 ? Math.round((v.correct / v.total) * 100) : 0,
+    }))
+    .sort((a, b) => b.accuracy - a.accuracy);
+  return {
+    sessions: total,
+    totalQuestions: totalQ,
+    overallAccuracy: overallPct,
+    last5Sessions: last5,
+    subjectBreakdown,
+  };
+}
+
 export function makeQueryMyAttempts(attempts: QuizAttempt[]) {
   return tool({
     description:
       'Returns the student\'s past quiz attempt history: sessions count, overall accuracy, per-subject breakdown, and recent trend. Use this to tailor study recommendations or give progress feedback.',
     inputSchema: z.object({}),
-    execute: async () => {
-      if (attempts.length === 0) return { note: 'No quiz sessions yet.', sessions: [], subjectBreakdown: [] };
-      const total = attempts.length;
-      const totalQ = attempts.reduce((s, a) => s + a.total, 0);
-      const totalCorrect = attempts.reduce((s, a) => s + a.correct, 0);
-      const overallPct = totalQ > 0 ? Math.round((totalCorrect / totalQ) * 100) : 0;
-      const last5 = attempts.slice(-5).reverse().map((a, i) => ({
-        session: total - i,
-        date: new Date(a.timestamp).toLocaleDateString(),
-        subject: a.subject ?? 'mixed',
-        system: a.system ?? 'any',
-        score: `${a.correct}/${a.total} (${a.total > 0 ? Math.round((a.correct / a.total) * 100) : 0}%)`,
-      }));
-      const bySubject: Record<string, { total: number; correct: number }> = {};
-      for (const a of attempts) {
-        const key = a.subject ?? 'mixed';
-        if (!bySubject[key]) bySubject[key] = { total: 0, correct: 0 };
-        bySubject[key].total += a.total;
-        bySubject[key].correct += a.correct;
-      }
-      const subjectBreakdown = Object.entries(bySubject)
-        .map(([subject, v]) => ({
-          subject,
-          total: v.total,
-          accuracy: v.total > 0 ? Math.round((v.correct / v.total) * 100) : 0,
-        }))
-        .sort((a, b) => b.accuracy - a.accuracy);
-      return {
-        sessions: total,
-        totalQuestions: totalQ,
-        overallAccuracy: overallPct,
-        last5Sessions: last5,
-        subjectBreakdown,
-      };
-    },
+    execute: () => runMyAttemptsQuery(attempts),
   });
 }
 
-export function makeQueryCurriculumProgress(completedBlockIds: string[]) {
+async function runCurriculumProgressQuery(completedBlockIds: string[]) {
   const completed = new Set(completedBlockIds);
+  const { graph, frequencyStats, systemDiseaseMap } = await analyzeQuestions();
+  const curriculum = generateCurriculum(graph, frequencyStats, systemDiseaseMap);
+
+  const allBlocks = curriculum.weeks.flatMap((w) =>
+    w.days.flatMap((d) => d.blocks.map((b) => ({ block: b, week: w, day: d }))),
+  );
+  const totalBlocks = allBlocks.length;
+  const completedCount = allBlocks.filter(({ block }) => completed.has(block.id)).length;
+  const percentComplete = totalBlocks > 0 ? Math.round((completedCount / totalBlocks) * 100) : 0;
+
+  const nextUncompleted = allBlocks
+    .filter(({ block }) => !completed.has(block.id))
+    .slice(0, 5)
+    .map(({ block, week, day }) => ({
+      title: block.title,
+      type: block.type,
+      topic: block.topic,
+      week: week.weekNumber,
+      phase: week.phaseLabel,
+      date: day.date,
+    }));
+
+  const currentWeek = curriculum.weeks.find((w) =>
+    w.days.some((d) => d.blocks.some((b) => !completed.has(b.id))),
+  ) ?? curriculum.weeks[0];
+
+  return {
+    totalBlocks,
+    completedBlocks: completedCount,
+    percentComplete,
+    currentPhase: currentWeek?.phaseLabel ?? null,
+    currentWeek: currentWeek?.weekNumber ?? null,
+    nextUncompleted,
+  };
+}
+
+export function makeQueryCurriculumProgress(completedBlockIds: string[]) {
   return tool({
     description:
       "Returns the student's personal curriculum progress: percent of study blocks completed, current phase/week, and the next few uncompleted blocks to study. Use this to answer questions like 'what's my progress' or 'what should I study next'.",
     inputSchema: z.object({}),
-    execute: async () => {
-      const { graph, frequencyStats, systemDiseaseMap } = await analyzeQuestions();
-      const curriculum = generateCurriculum(graph, frequencyStats, systemDiseaseMap);
+    execute: () => runCurriculumProgressQuery(completedBlockIds),
+  });
+}
 
-      const allBlocks = curriculum.weeks.flatMap((w) =>
-        w.days.flatMap((d) => d.blocks.map((b) => ({ block: b, week: w, day: d }))),
-      );
-      const totalBlocks = allBlocks.length;
-      const completedCount = allBlocks.filter(({ block }) => completed.has(block.id)).length;
-      const percentComplete = totalBlocks > 0 ? Math.round((completedCount / totalBlocks) * 100) : 0;
-
-      const nextUncompleted = allBlocks
-        .filter(({ block }) => !completed.has(block.id))
-        .slice(0, 5)
-        .map(({ block, week, day }) => ({
-          title: block.title,
-          type: block.type,
-          topic: block.topic,
-          week: week.weekNumber,
-          phase: week.phaseLabel,
-          date: day.date,
-        }));
-
-      const currentWeek = curriculum.weeks.find((w) =>
-        w.days.some((d) => d.blocks.some((b) => !completed.has(b.id))),
-      ) ?? curriculum.weeks[0];
-
-      return {
-        totalBlocks,
-        completedBlocks: completedCount,
-        percentComplete,
-        currentPhase: currentWeek?.phaseLabel ?? null,
-        currentWeek: currentWeek?.weekNumber ?? null,
-        nextUncompleted,
-      };
+// Consolidated progress tool (ruled name: get_progress) — one registry entry
+// over the same two runners the legacy per-request factories use, so
+// queryMyAttempts / queryCurriculumProgress keep working unchanged while new
+// wiring calls this one.
+export function makeGetProgress(attempts: QuizAttempt[], completedBlockIds: string[]) {
+  return tool({
+    description:
+      "Returns the student's progress: quiz attempt history (sessions, overall accuracy, per-subject breakdown, recent trend) and/or curriculum progress (percent of study blocks completed, current phase/week, next blocks to study). Use this to answer questions like 'how am I doing', 'what's my progress', or 'what should I study next'.",
+    inputSchema: z.object({
+      section: z.enum(['attempts', 'curriculum', 'all']).default('all').describe('Which progress to return'),
+    }),
+    execute: async ({ section }) => {
+      const out: { attempts?: unknown; curriculum?: unknown } = {};
+      if (section === 'attempts' || section === 'all') out.attempts = await runMyAttemptsQuery(attempts);
+      if (section === 'curriculum' || section === 'all') out.curriculum = await runCurriculumProgressQuery(completedBlockIds);
+      return out;
     },
   });
 }
@@ -621,3 +795,40 @@ export const queryCurriculum = tool({
     };
   },
 });
+
+// --- Consolidated tool registry (Jim's Dec 30 ruling: one registry, ruled
+// names) ---
+// Canonical model-facing names: search_book, get_question, check_answer,
+// get_progress — plus the pre-existing tools that were already well-named
+// (queryQbank, queryCurriculum, queryMyQuestions, searchPubMed). The legacy
+// names (searchPathoma, searchFirstAid, queryMyAttempts,
+// queryCurriculumProgress) remain in the registry as aliases to the SAME
+// underlying tools/runners: existing callers and tests keep working, and
+// persisted chat histories whose tool parts reference the old names still
+// validate. The chat route exposes the canonical set to the model.
+export function buildCleaToolRegistry(opts: {
+  attempts: QuizAttempt[];
+  completedBlockIds: string[];
+  predictedSystem: string | null;
+}) {
+  const queryMyAttemptsTool = makeQueryMyAttempts(opts.attempts);
+  const queryCurriculumProgressTool = makeQueryCurriculumProgress(opts.completedBlockIds);
+  return {
+    // Canonical (ruled) names
+    search_book: searchBook,
+    get_question: getQuestion,
+    check_answer: checkAnswer,
+    get_progress: makeGetProgress(opts.attempts, opts.completedBlockIds),
+    queryQbank: makeQueryQbank(opts.predictedSystem),
+    queryCurriculum,
+    queryMyQuestions,
+    searchPubMed,
+    // Legacy aliases (same tools, old names)
+    searchPathoma,
+    searchFirstAid,
+    queryMyAttempts: queryMyAttemptsTool,
+    queryCurriculumProgress: queryCurriculumProgressTool,
+  };
+}
+
+export type CleaToolRegistry = ReturnType<typeof buildCleaToolRegistry>;
