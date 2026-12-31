@@ -4,6 +4,7 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckIcon, MinusIcon, PlusIcon } from '@heroicons/react/24/solid';
+import { Button, SegmentedControl } from '@/components/ui';
 
 interface Filters {
   subjects: string[];
@@ -11,12 +12,21 @@ interface Filters {
   total: number;
 }
 
+type Mode = 'timed' | 'tutor';
+type CountPreset = '10' | '20' | '40' | 'custom';
+
+// Ruling 7: timed, exam-shaped is the default mode, and its preset is a
+// full 40-question block; tutor mode defaults to a 20-question set.
+const MODE_DEFAULT_COUNT: Record<Mode, number> = { timed: 40, tutor: 20 };
+
 export default function CreateTest() {
   const router = useRouter();
   const [filters, setFilters] = useState<Filters | null>(null);
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
   const [selectedSystems, setSelectedSystems] = useState<string[]>([]);
-  const [questionCount, setQuestionCount] = useState(20);
+  const [mode, setMode] = useState<Mode>('timed');
+  const [countPreset, setCountPreset] = useState<CountPreset>('40');
+  const [questionCount, setQuestionCount] = useState(MODE_DEFAULT_COUNT.timed);
 
   useEffect(() => {
     fetch('/api/quiz-data?mode=filters')
@@ -36,14 +46,35 @@ export default function CreateTest() {
     );
   };
 
+  // Switching mode re-seeds the count with that mode's preset — the
+  // pre-selected value is the recommendation (study §8).
+  const selectMode = (next: Mode) => {
+    setMode(next);
+    setCountPreset(String(MODE_DEFAULT_COUNT[next]) as CountPreset);
+    setQuestionCount(MODE_DEFAULT_COUNT[next]);
+  };
+
+  const selectCountPreset = (preset: CountPreset) => {
+    setCountPreset(preset);
+    if (preset !== 'custom') setQuestionCount(Number(preset));
+  };
+
+  const editCustomCount = (count: number) => {
+    setCountPreset('custom');
+    setQuestionCount(count);
+  };
+
   const handleCreateTest = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
     if (selectedSubjects.length) params.set('subject', selectedSubjects.join(','));
     if (selectedSystems.length) params.set('system', selectedSystems.join(','));
     params.set('limit', String(questionCount));
+    params.set('mode', mode);
     router.push(`/quiz?${params.toString()}`);
   };
+
+  const estimatedMinutes = Math.max(1, Math.round(questionCount * 1.5));
 
   if (!filters) {
     return (
@@ -57,6 +88,19 @@ export default function CreateTest() {
       </DashboardLayout>
     );
   }
+
+  // Filters arrive canonicalized from lib/taxonomy.ts (via the quiz-data
+  // filters route) — one label per subject/system, rendered verbatim.
+  const tileClass = (isSelected: boolean) =>
+    `pressable group flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold ${
+      isSelected
+        ? 'border-action/50 bg-action-tint text-ink shadow-card'
+        : 'border-white/80 bg-white/45 text-neutral-700 hover:border-neutral-200 hover:bg-white/80'
+    }`;
+  const checkClass = (isSelected: boolean) =>
+    `grid h-4 w-4 flex-shrink-0 place-items-center rounded-[5px] border ${
+      isSelected ? 'border-action bg-action' : 'border-neutral-300 bg-white/60 group-hover:border-neutral-400'
+    }`;
 
   return (
     <DashboardLayout>
@@ -80,7 +124,7 @@ export default function CreateTest() {
                   <h2 className="text-base font-semibold tracking-tight text-neutral-900">Subject</h2>
                   <p className="mt-0.5 text-xs text-neutral-500">Discipline or foundational science</p>
                 </div>
-                {selectedSubjects.length > 0 && <button type="button" onClick={() => setSelectedSubjects([])} className="pressable rounded-md px-2 py-1 text-xs font-semibold text-[#11224E] hover:bg-white/70">Clear</button>}
+                {selectedSubjects.length > 0 && <Button variant="ghost" size="sm" onClick={() => setSelectedSubjects([])}>Clear</Button>}
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {filters.subjects.map((subject) => {
@@ -90,11 +134,10 @@ export default function CreateTest() {
                         key={subject}
                         type="button"
                         onClick={() => toggleSubject(subject)}
-                        className={`pressable group flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold ${
-                          isSelected ? 'border-[#11224E]/40 bg-cyan-50/80 text-[#000000] shadow-[0_5px_18px_rgba(17,34,78,0.08)]' : 'border-white/80 bg-white/45 text-neutral-700 hover:border-neutral-200 hover:bg-white/80'
-                        }`}
+                        aria-pressed={isSelected}
+                        className={tileClass(isSelected)}
                       >
-                          <span className={`grid h-4 w-4 flex-shrink-0 place-items-center rounded-[5px] border ${isSelected ? 'border-[#11224E] bg-[#11224E]' : 'border-neutral-300 bg-white/60 group-hover:border-neutral-400'}`}>
+                          <span className={checkClass(isSelected)}>
                             {isSelected && <CheckIcon className="w-3 h-3 text-white" />}
                           </span>
                           <span>{subject}</span>
@@ -110,7 +153,7 @@ export default function CreateTest() {
                   <h2 className="text-base font-semibold tracking-tight text-neutral-900">Organ system</h2>
                   <p className="mt-0.5 text-xs text-neutral-500">Clinical system focus</p>
                 </div>
-                {selectedSystems.length > 0 && <button type="button" onClick={() => setSelectedSystems([])} className="pressable rounded-md px-2 py-1 text-xs font-semibold text-[#11224E] hover:bg-white/70">Clear</button>}
+                {selectedSystems.length > 0 && <Button variant="ghost" size="sm" onClick={() => setSelectedSystems([])}>Clear</Button>}
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {filters.systems.map((system) => {
@@ -120,11 +163,10 @@ export default function CreateTest() {
                         key={system}
                         type="button"
                         onClick={() => toggleSystem(system)}
-                        className={`pressable group flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold ${
-                          isSelected ? 'border-[#11224E]/40 bg-cyan-50/80 text-[#000000] shadow-[0_5px_18px_rgba(17,34,78,0.08)]' : 'border-white/80 bg-white/45 text-neutral-700 hover:border-neutral-200 hover:bg-white/80'
-                        }`}
+                        aria-pressed={isSelected}
+                        className={tileClass(isSelected)}
                       >
-                          <span className={`grid h-4 w-4 flex-shrink-0 place-items-center rounded-[5px] border ${isSelected ? 'border-[#11224E] bg-[#11224E]' : 'border-neutral-300 bg-white/60 group-hover:border-neutral-400'}`}>
+                          <span className={checkClass(isSelected)}>
                             {isSelected && <CheckIcon className="w-3 h-3 text-white" />}
                           </span>
                           <span>{system}</span>
@@ -139,36 +181,60 @@ export default function CreateTest() {
             <div className="glass-panel rounded-[22px] p-5">
               <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-400">Test setup</p>
               <div className="mt-5">
-                <label htmlFor="question-count" className="mb-2 block text-xs font-semibold text-neutral-600">Questions</label>
-                <div className="flex h-11 items-center rounded-xl border border-white/80 bg-white/55 p-1 shadow-sm">
-                  <button type="button" aria-label="Remove one question" onClick={() => setQuestionCount((count) => Math.max(1, count - 1))} className="pressable grid h-9 w-9 place-items-center rounded-lg text-neutral-500 hover:bg-white">
-                    <MinusIcon className="h-3.5 w-3.5" />
-                  </button>
-                  <input
-                    id="question-count"
-                    type="number"
-                    value={questionCount}
-                    onChange={(e) => setQuestionCount(Number(e.target.value))}
-                    min={1}
-                    max={100}
-                    className="min-w-0 flex-1 bg-transparent text-center text-sm font-bold text-neutral-900 outline-none"
-                  />
-                  <button type="button" aria-label="Add one question" onClick={() => setQuestionCount((count) => Math.min(100, count + 1))} className="pressable grid h-9 w-9 place-items-center rounded-lg text-neutral-500 hover:bg-white">
-                    <PlusIcon className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                <span className="mb-2 block text-xs font-semibold text-neutral-600">Mode</span>
+                <SegmentedControl<Mode>
+                  ariaLabel="Test mode"
+                  value={mode}
+                  onChange={selectMode}
+                  options={[
+                    { value: 'timed', label: 'Timed', description: 'Exam pace · countdown' },
+                    { value: 'tutor', label: 'Tutor', description: 'Practice pace · elapsed' },
+                  ]}
+                />
+              </div>
+              <div className="mt-5">
+                <span className="mb-2 block text-xs font-semibold text-neutral-600">Questions</span>
+                <SegmentedControl<CountPreset>
+                  ariaLabel="Question count"
+                  size="sm"
+                  value={countPreset}
+                  onChange={selectCountPreset}
+                  options={[
+                    { value: '10', label: '10' },
+                    { value: '20', label: '20' },
+                    { value: '40', label: '40' },
+                    { value: 'custom', label: 'Custom' },
+                  ]}
+                />
+                {countPreset === 'custom' && (
+                  <div className="mt-3 flex h-11 items-center rounded-xl border border-white/80 bg-white/55 p-1 shadow-sm">
+                    <button type="button" aria-label="Remove one question" onClick={() => editCustomCount(Math.max(1, questionCount - 1))} className="pressable grid h-9 w-9 place-items-center rounded-lg text-neutral-500 hover:bg-white">
+                      <MinusIcon className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      aria-label="Number of questions"
+                      type="number"
+                      value={questionCount}
+                      onChange={(e) => editCustomCount(Number(e.target.value))}
+                      min={1}
+                      max={100}
+                      className="min-w-0 flex-1 bg-transparent text-center text-sm font-bold text-neutral-900 outline-none"
+                    />
+                    <button type="button" aria-label="Add one question" onClick={() => editCustomCount(Math.min(100, questionCount + 1))} className="pressable grid h-9 w-9 place-items-center rounded-lg text-neutral-500 hover:bg-white">
+                      <PlusIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
               <dl className="my-5 space-y-3 border-y border-white/80 py-4 text-xs">
                 <div className="flex items-start justify-between gap-3"><dt className="text-neutral-500">Subject</dt><dd className="max-w-[170px] text-right font-semibold text-neutral-800">{selectedSubjects.length === 0 ? 'Mixed' : selectedSubjects.length === 1 ? selectedSubjects[0] : `${selectedSubjects.length} selected`}</dd></div>
                 <div className="flex items-start justify-between gap-3"><dt className="text-neutral-500">System</dt><dd className="max-w-[170px] text-right font-semibold text-neutral-800">{selectedSystems.length === 0 ? 'Mixed' : selectedSystems.length === 1 ? selectedSystems[0] : `${selectedSystems.length} selected`}</dd></div>
-                <div className="flex items-center justify-between"><dt className="text-neutral-500">Estimated time</dt><dd className="font-semibold text-neutral-800">{Math.max(1, Math.round(questionCount * 1.5))} min</dd></div>
+                <div className="flex items-center justify-between"><dt className="text-neutral-500">Mode</dt><dd className="font-semibold text-neutral-800">{mode === 'timed' ? 'Timed' : 'Tutor'}</dd></div>
+                <div className="flex items-center justify-between"><dt className="text-neutral-500">{mode === 'timed' ? 'Time budget' : 'Estimated time'}</dt><dd className="font-semibold text-neutral-800">{estimatedMinutes} min</dd></div>
               </dl>
-              <button
-                type="submit"
-                className="btn-primary flex w-full items-center justify-center py-3 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:shadow-none"
-              >
-                Start {questionCount}-question test
-              </button>
+              <Button type="submit" className="w-full">
+                Start · {questionCount} questions, ~{estimatedMinutes} min
+              </Button>
             </div>
           </aside>
         </div>
