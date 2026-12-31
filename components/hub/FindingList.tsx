@@ -68,6 +68,10 @@ export default function FindingList({ entries, picks, query, heading, onQuery, o
                   <Mark state={st} />
                   <span className={s.itemLabel}>{e.label}</span>
                   <Tally df={e.df} />
+                  {/* The count itself as readable text: the tally glyph alone
+                      left sighted users with bare "/" strokes — the number
+                      existed only in the SVG's aria-label. */}
+                  <span className={s.dfCount} aria-hidden="true">in {e.df}</span>
                 </button>
               </li>
             );

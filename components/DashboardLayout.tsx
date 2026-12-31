@@ -27,7 +27,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <WatchProvider>
       <CleaAgentProvider>
-        <div className="flow-root min-h-screen overscroll-y-none bg-[#F6F5F2] lg:h-screen lg:overflow-hidden">
+        <div className="flow-root min-h-screen overscroll-y-none bg-background-secondary lg:h-screen lg:overflow-hidden">
           {/* Sidebar: desktop only */}
           <Sidebar
             collapsed={sidebarCollapsed}
@@ -50,7 +50,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <FloatingAvatar />
           {/* Main content: offset by sidebar on md+, with a rounded desktop surface */}
           <main
-            className={`min-h-[calc(100vh-3.5rem)] bg-white transition-[margin] duration-200 lg:my-4 lg:mr-4 lg:h-[calc(100vh-2rem)] lg:min-h-0 lg:overflow-hidden lg:rounded-[28px] lg:border lg:border-[#E7E5E1] ${
+            className={`min-h-[calc(100vh-3.5rem)] bg-white transition-[margin] duration-200 lg:my-4 lg:mr-4 lg:h-[calc(100vh-2rem)] lg:min-h-0 lg:overflow-hidden lg:rounded-[28px] lg:shadow-raised ${
               sidebarCollapsed ? 'lg:ml-[76px]' : 'lg:ml-[264px]'
             }`}
           >

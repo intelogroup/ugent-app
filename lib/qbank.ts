@@ -1,4 +1,5 @@
 import { createClient } from './supabase/server';
+import { expandLabelParam } from './taxonomy';
 
 // Small local stopword list — a full-sentence ILIKE almost never matches a
 // conversational query verbatim ("what bacterias thrive with
@@ -83,10 +84,13 @@ export async function queryQuestions(opts: {
   const supabase = await createClient();
 
   // Subject/system arrive as comma-joined values when multiple are selected —
-  // .in() handles both the single- and multi-value case.
+  // .in() handles both the single- and multi-value case. Each value is
+  // expanded through the taxonomy layer (lib/taxonomy.ts): the UI now sends
+  // canonical labels, and a canonical must match every stored spelling of the
+  // same subject/system. Expansion always includes the value itself.
   function applyFilters(query: any) {
-    if (subject) query = query.in('subject', subject.split(','));
-    if (system) query = query.in('system', system.split(','));
+    if (subject) query = query.in('subject', expandLabelParam(subject, 'subject'));
+    if (system) query = query.in('system', expandLabelParam(system, 'system'));
     if (difficulty) query = query.eq('difficulty', difficulty);
     if (source) query = query.eq('source', source);
     // Some scraped rows never got an answer key filled in (empty correct_answer,

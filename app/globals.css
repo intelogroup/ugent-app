@@ -1,5 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Quicksand:wght@300..700&display=swap');
 @import "tailwindcss";
+
+/* Font roles (UI revamp foundations, Ruling 1): Fredoka is the identity /
+   display face ONLY — loaded via next/font in layout.tsx as --font-fredoka.
+   Inter (--font-inter) carries all body and reading text. The old Google
+   Fonts @import of Fredoka+Quicksand was dead weight (imported, never
+   applied); Quicksand is gone, Fredoka arrives through next/font. */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-fredoka), "Fredoka", ui-rounded, system-ui, sans-serif;
+}
 
 @theme {
   /* Primary: black. Color is reserved for status accents below. */
@@ -9,12 +18,40 @@
   --color-primary-100: #EFEDE8;
   --color-primary-50:  #F6F5F2;
 
-  /* Secondary accent: orange, the logo's dot. Balances the navy; used for active, progress and focus. */
+  /* Brand signature: orange, the logo's dot. NON-interactive — it survives
+     only as the product's signature mark (the logo dot). Every interactive
+     accent role (buttons, links, focus, selected, active) belongs to the
+     action blue below (Ruling 2). */
   --color-accent-700: #B8420A;
   --color-accent-600: #D9560F;
   --color-accent-500: #F26B21;
   --color-accent-100: #FFE3D1;
   --color-accent-50:  #FFF3EA;
+
+  /* Ink: the navy, demoted from doing every job to doing the text job.
+     Headings and body text are ink; ink never fills a button. */
+  --color-ink:        #11224E;
+  --color-ink-strong: #0A1636;
+  --color-ink-soft:   #3B4A75;
+
+  /* Action: the ONE interactive accent (Ruling 2; muse-taste #0080FB family).
+     Primary buttons, links, focus rings, selected/active states — if it is
+     pressable, it is this blue; if it is not pressable, it is not this blue. */
+  --color-action:        #0080FB;
+  --color-action-strong: #0073E6;
+  --color-action-deep:   #0062C4;
+  --color-action-tint:   #E7F2FF;
+  --color-action-soft:   #F2F8FF;
+
+  /* Text tiers — four, no more (fg is --color-ink / neutral-900). */
+  --color-text-muted: #6B6B6B;
+  --color-text-subtle: #9A9893;
+  --color-text-faint: #B8B6B1;
+
+  /* Danger — destructive actions only (mirrors the hub's --red). */
+  --color-danger: #C2321F;
+  --color-danger-strong: #A02A1A;
+  --color-danger-tint: #FDECEA;
 
   /* Accent status colors */
   --color-emerald-500: #10B981;
@@ -148,11 +185,12 @@
   --color-pink-900: #11224E;
   --color-pink-950: #000000;
 
-  /* Backgrounds */
+  /* Backgrounds — app ground is a soft navy-tinted neutral so white cards
+     separate by elevation, not borders (Ruling 3). */
   --color-background-primary:   #FFFFFF;
-  --color-background-secondary: #FFFFFF;
+  --color-background-secondary: #F5F7FA;
 
-  /* Typography */
+  /* Typography — legacy size vars (kept; referenced by component classes) */
   --font-size-xs:  12px;
   --font-size-sm:  14px;
   --font-size-base:16px;
@@ -160,6 +198,43 @@
   --font-size-xl:  20px;
   --font-size-2xl: 24px;
   --font-size-3xl: 30px;
+
+  /* Type scale (Rulings 1 + 5) — semantic roles, Tailwind --text-* namespace.
+     UI body 15–16px, reading 17–18px, data lists may run compact (text-ui). */
+  --text-eyebrow: 0.6875rem;                    /* 11px */
+  --text-eyebrow--line-height: 1.2;
+  --text-eyebrow--letter-spacing: 0.08em;
+  --text-eyebrow--font-weight: 700;
+  --text-caption: 0.8125rem;                    /* 13px */
+  --text-caption--line-height: 1.45;
+  --text-ui: 0.875rem;                          /* 14px — compact/data UI */
+  --text-ui--line-height: 1.45;
+  --text-body: 1rem;                            /* 16px */
+  --text-body--line-height: 1.55;
+  --text-reading: 1.125rem;                     /* 18px — stems, long reads */
+  --text-reading--line-height: 1.6;
+  --text-stat: 2.25rem;                         /* 36px — dashboard numerals */
+  --text-stat--line-height: 1.05;
+  --text-stat--letter-spacing: -0.02em;
+  --text-stat--font-weight: 600;
+
+  /* Spacing — 4pt base is Tailwind's --spacing; named steps for the
+     standards every surface shares (card padding 24, compact 20). */
+  --spacing-card: 1.5rem;
+  --spacing-card-compact: 1.25rem;
+
+  /* Elevation (Ruling 3) — three steps, navy-tinted, large blur, low alpha.
+     Cards separate by shadow, never by a drawn border. */
+  --shadow-card:   0 1px 2px rgba(17, 34, 78, 0.04), 0 8px 24px -12px rgba(17, 34, 78, 0.12);
+  --shadow-raised: 0 2px 4px rgba(17, 34, 78, 0.05), 0 16px 32px -16px rgba(17, 34, 78, 0.16);
+  --shadow-float:  0 4px 8px rgba(17, 34, 78, 0.06), 0 24px 48px -16px rgba(17, 34, 78, 0.22);
+
+  /* Motion (Emil standard, study §0.6) — ease-out entrances, never ease-in
+     on UI, everything under 300ms, press = scale(0.97). No layout animation. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-press: 140ms;
+  --duration-panel: 240ms;
 
   /* Radii */
   --radius-sm:  6px;
@@ -170,9 +245,9 @@
   --radius-pill:9999px;
 }
 
-/* Keyboard focus in the secondary accent */
+/* Keyboard focus in the action accent (Ruling 2) */
 :where(a, button, input, select, textarea, [role='button'], [tabindex]):focus-visible {
-  outline: 2px solid var(--color-accent-500);
+  outline: 2px solid var(--color-action);
   outline-offset: 2px;
 }
 
@@ -182,58 +257,85 @@ body {
   /* Font is applied via inter.className in layout.tsx */
 }
 
-/* Global heading defaults */
-:where(h1) { font-size: var(--font-size-3xl); font-weight: 700; color: var(--color-neutral-900); tracking: -0.02em; }
-:where(h2) { font-size: var(--font-size-2xl); font-weight: 600; color: var(--color-neutral-900); }
-:where(h3) { font-size: var(--font-size-xl);  font-weight: 600; color: var(--color-neutral-800); }
+/* Global heading defaults — display face for page titles only (Ruling 1);
+   h3 and below are UI text and stay in the sans. */
+:where(h1) { font-family: var(--font-display); font-size: var(--font-size-2xl); font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink); }
+:where(h2) { font-family: var(--font-display); font-size: var(--font-size-xl);  font-weight: 600; letter-spacing: -0.015em; color: var(--color-ink); }
+:where(h3) { font-size: var(--font-size-base); font-weight: 600; color: var(--color-neutral-800); }
 
+/* Buttons — pill shape (muse-taste), action-blue primary, full state grammar:
+   hover / active (scale 0.97) / focus-visible (global rule above) / disabled /
+   loading ([aria-busy] keeps the label's width, spinner centered over it). */
 .btn-primary {
-  background-color: var(--color-primary-600);
+  background-color: var(--color-action);
   color: white;
-  padding: 10px 20px;
-  border-radius: var(--radius-md);
-  font-weight: 500;
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
   font-size: var(--font-size-sm);
-  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
-  box-shadow: 0 2px 4px rgba(17,34,78, 0.2);
+  transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), transform var(--duration-press) var(--ease-out);
+  box-shadow: var(--shadow-card);
 }
-.btn-primary:active { transform: scale(0.98); }
-.btn-primary:hover {
-  background-color: var(--color-primary-700);
-  box-shadow: 0 4px 8px rgba(17,34,78, 0.28);
-}
+.btn-primary:hover { background-color: var(--color-action-strong); }
+.btn-primary:active { transform: scale(0.97); background-color: var(--color-action-deep); }
+.btn-primary:disabled { background-color: var(--color-action); opacity: 0.45; box-shadow: none; cursor: not-allowed; transform: none; }
 
 .btn-secondary {
-  background-color: white;
-  color: var(--color-neutral-800);
-  padding: 10px 20px;
-  border-radius: var(--radius-md);
-  font-weight: 500;
-  font-size: var(--font-size-sm);
-  border: 1px solid var(--color-neutral-200);
-  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
-  box-shadow: 0 1px 2px rgba(28,28,28, 0.03);
-}
-.btn-secondary:active { transform: scale(0.98); }
-.btn-secondary:hover {
   background-color: var(--color-neutral-100);
-  border-color: var(--color-neutral-300);
+  color: var(--color-ink);
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  transition: background-color 160ms var(--ease-out), transform var(--duration-press) var(--ease-out);
 }
+.btn-secondary:hover { background-color: var(--color-neutral-200); }
+.btn-secondary:active { transform: scale(0.97); }
+.btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
+.btn-danger {
+  background-color: var(--color-danger-tint);
+  color: var(--color-danger);
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  transition: background-color 160ms var(--ease-out), transform var(--duration-press) var(--ease-out);
+}
+.btn-danger:hover { background-color: #FADBD6; }
+.btn-danger:active { transform: scale(0.97); }
+.btn-danger:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--color-action);
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  transition: background-color 160ms var(--ease-out), transform var(--duration-press) var(--ease-out);
+}
+.btn-ghost:hover { background-color: var(--color-action-soft); }
+.btn-ghost:active { transform: scale(0.97); }
+.btn-ghost:disabled { color: var(--color-text-faint); cursor: not-allowed; transform: none; }
+
+/* Cards — white on the tinted ground, separated by elevation, no border. */
 .card {
   background-color: white;
-  border-radius: var(--radius-xl);
-  padding: 24px;
-  border: 1px solid var(--color-neutral-200);
-  box-shadow: 0 1px 3px 0 rgba(28,28,28, 0.03), 0 1px 2px -1px rgba(28,28,28, 0.03);
+  border-radius: var(--radius-2xl);
+  padding: var(--spacing-card);
+  box-shadow: var(--shadow-card);
 }
 
 .stat-card {
   background-color: white;
-  border-radius: var(--radius-xl);
-  padding: 20px;
-  border: 1px solid var(--color-neutral-200);
-  box-shadow: 0 1px 3px 0 rgba(28,28,28, 0.03);
+  border-radius: var(--radius-2xl);
+  padding: var(--spacing-card-compact);
+  box-shadow: var(--shadow-card);
 }
 
 /* Glassmorphism variants — translucent + blur, used on dashboard */
@@ -323,10 +425,10 @@ body {
 }
 
 .pressable {
-  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  transition: transform var(--duration-press) var(--ease-out), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.pressable:active { transform: scale(0.98); }
+.pressable:active { transform: scale(0.97); }
 
 @media (max-width: 639px) {
   .workspace-header { align-items: flex-start; flex-direction: column; padding-right: 60px; }

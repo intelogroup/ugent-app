@@ -327,7 +327,24 @@ const REFERENCE_DISEASES: Record<string, string[]> = {
   ],
 };
 
-function normalizeDiseaseName(name: string): string {
+/**
+ * Abbreviation/expansion duplicates that survive the mechanical rules below:
+ * the bank carries both spellings as separate disease names, so the reference
+ * rendered them as two topics ("ADHD" next to "Attention Deficit
+ * Hyperactivity"). Keyed by the LOWERCASED post-normalization name; the value
+ * is the single display name both spellings collapse to. Deliberately small —
+ * only pairs attested in the bank/reference data. Clinically distinct names
+ * are NOT merged: "Bipolar I" and "Bipolar II" stay separate topics.
+ */
+const DISEASE_NAME_ALIASES: Record<string, string> = {
+  'adhd': 'Attention Deficit Hyperactivity',
+  'pcos': 'Polycystic Ovary Syndrome',
+  'polycystic ovarian syndrome': 'Polycystic Ovary Syndrome',
+  'gastroesophageal reflux disease': 'GERD',
+  'gastroesophageal reflux': 'GERD',
+};
+
+export function normalizeDiseaseName(name: string): string {
   let n = name;
 
   // Strip possessive apostrophe-s
@@ -358,7 +375,8 @@ function normalizeDiseaseName(name: string): string {
   // Normalize whitespace
   n = n.replace(/\s+/g, ' ').trim();
 
-  return n;
+  // Collapse abbreviation/expansion duplicates to one display name
+  return DISEASE_NAME_ALIASES[n.toLowerCase()] ?? n;
 }
 
 export async function getDiseaseReference(): Promise<SystemDiseaseGroup[]> {
