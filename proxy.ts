@@ -9,6 +9,7 @@ const protectedPaths = [
   '/analytics',
   '/leaderboard',
   '/curriculum',
+  '/clea',
   '/strategy',
   '/hub',
   '/settings',

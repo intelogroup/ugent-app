@@ -3,7 +3,7 @@
 import { ReactNode } from 'react';
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import Sidebar from './Sidebar';
 import MobileNav from './MobileNav';
@@ -19,6 +19,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
+  const pathname = usePathname();
+  // On /clea the page itself hosts the full Clea surface (CleaChat
+  // variant="page") — the floating widget stands down there so the
+  // conversation exists exactly once. FloatingAvatar stays mounted:
+  // its tile portals into the page's conversation slot.
+  const onCleaPage = pathname === '/clea';
 
   const filteredNavigation = navigation.filter((item) =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase()),
@@ -46,7 +52,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           )}
           {/* Top tabs nav: mobile only */}
           <MobileNav onMenuOpen={() => setMobileNavOpen(true)} onSearchOpen={() => setSearchOpen(true)} />
-          <CleaChat />
+          {!onCleaPage && <CleaChat />}
           <FloatingAvatar />
           {/* Main content: offset by sidebar on md+, with a rounded desktop surface */}
           <main

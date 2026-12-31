@@ -1,7 +1,6 @@
 'use client';
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import {
   BoltIcon,
   ChatBubbleOvalLeftEllipsisIcon,
@@ -20,48 +19,34 @@ import CleaLiveOrb from './CleaLiveOrb';
 import { useWatch } from '@/lib/watch-context';
 import { useCleaAgent } from '@/lib/clea-agent-context';
 import { stripMarkdown } from '@/lib/strip-markdown';
+import {
+  groundingOf,
+  messageTextOf,
+  shownImagesOf,
+  verdictsOf,
+} from '@/lib/clea-message';
+import { AVATAR_TILE_SLOT_ID } from '@/lib/avatar-tile';
+import { CleaFigures, CleaFigureReference } from './clea/CleaFigures';
+import { CleaVerdict } from './clea/CleaVerdict';
 
 type CleaMode = 'closed' | 'chat' | 'live';
 
-// Tools whose output is real platform data — textbook pages and the question
-// bank. A reply backed by any of them is grounded; anything else came out of
-// the model itself, which is what the badge exists to make visible.
-const GROUNDING_TOOLS = ['searchPathoma', 'searchFirstAid', 'queryQbank'];
-
-type ToolPart = { type: string; toolName?: string; output?: { hits?: unknown[]; matched?: number } };
-
-// A show_image tool part whose output the chat renders as actual images.
-// The route re-emits Clea's show_image calls as tool parts on the shipped
-// message (the generation itself is buffered server-side), and saveChat
-// persists them, so history shows the same images on reload.
-type ShownImagePart = {
-  type: string;
-  state?: string;
-  output?: { images?: { url: string; caption?: string; alt: string }[] };
-};
-
-function shownImagesOf(message: { parts: unknown[] }): { url: string; caption?: string; alt: string }[] {
-  return (message.parts as ShownImagePart[])
-    .filter((part) => part.type === 'tool-show_image' && part.state === 'output-available')
-    .flatMap((part) => part.output?.images ?? []);
-}
-
-// null = no grounding tool ran at all (e.g. small talk), so no badge.
-// false = searches ran and every one came back empty — the model fell back
-// to its own knowledge, exactly the case worth flagging.
-function groundingOf(message: { role: string; parts: unknown[] }): boolean | null {
-  if (message.role !== 'assistant') return null;
-  const calls = (message.parts as ToolPart[]).filter(
-    (part) =>
-      typeof part?.type === 'string' &&
-      part.type.startsWith('tool-') &&
-      GROUNDING_TOOLS.includes(part.type.slice('tool-'.length))
-  );
-  if (calls.length === 0) return null;
-  return calls.some((part) => (part.output?.hits?.length ?? part.output?.matched ?? 0) > 0);
-}
-
-export default function CleaChat() {
+/**
+ * Clea's conversation surface — ONE implementation, two homes (UI revamp,
+ * Ruling 4):
+ *  - variant "floating" (default): the quick-access widget mounted by
+ *    DashboardLayout on every app page — launcher bubble + panel.
+ *  - variant "page": the full surface hosted by app/clea/page.tsx —
+ *    always open, split view: transcript in the reading column, the
+ *    figure column beside it (show_image results render there through
+ *    the Figure primitive; the widget renders them inline instead).
+ * Both share the same agent state (lib/clea-agent-context), the same
+ * message/figure/verdict rendering, and the same avatar tile slot: when
+ * the avatar owns the voice surface, FloatingAvatar portals its
+ * contained tile into the slot at the head of the conversation and the
+ * transcript flows below it (Ruling 8).
+ */
+export default function CleaChat({ variant = 'floating' }: { variant?: 'floating' | 'page' }) {
   const { watchEnabled, toggleWatch, activity } = useWatch();
   const {
     messages, sendMessage, status, micActive, toggleMic, micModelLoading, voiceSurface, setVoiceSurface,
@@ -78,13 +63,15 @@ export default function CleaChat() {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  const isPage = variant === 'page';
+
   useEffect(() => {
     if (typeof scrollRef.current?.scrollTo !== 'function') return;
     scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, status, mode]);
 
   useEffect(() => {
-    if (mode === 'closed') return;
+    if (mode === 'closed' || isPage) return;
     if (mode === 'chat') inputRef.current?.focus();
 
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -98,7 +85,7 @@ export default function CleaChat() {
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, [mode, isPage]);
 
   // Releases the orb's voice-surface claim, but only if it still holds it —
   // the avatar may have taken it over in the meantime, and this must not
@@ -109,9 +96,22 @@ export default function CleaChat() {
 
   const closeClea = () => {
     leaveLive();
+    // Closing the conversation also releases the avatar surface, so its
+    // metered session stops instead of running against a hidden tile.
+    if (voiceSurface === 'avatar') setVoiceSurface(null);
     setMode('closed');
     if (micActive) toggleMic();
   };
+
+  // The avatar tile lives inside this surface (the slot below). When the
+  // avatar takes the voice surface — its launcher, anywhere in the app —
+  // the widget opens to hold the tile; the transcript stays one glance
+  // below it, never underneath it.
+  useEffect(() => {
+    if (!isPage && voiceSurface === 'avatar' && mode === 'closed') {
+      setMode('chat');
+    }
+  }, [isPage, voiceSurface, mode]);
 
   const [orbPos, setOrbPos] = useState({ x: 300, y: 100 });
   const dragRef = useRef<{ startX: number; startY: number; posX: number; posY: number } | null>(null);
@@ -171,10 +171,7 @@ export default function CleaChat() {
   };
 
   function getMessageText(message: (typeof messages)[number]): string {
-    return message.parts
-      .filter((part): part is { type: 'text'; text: string } => part.type === 'text')
-      .map((part) => part.text)
-      .join(' ');
+    return messageTextOf(message);
   }
 
   const copyMessage = (message: (typeof messages)[number], key: string) => {
@@ -279,10 +276,10 @@ export default function CleaChat() {
       disabled={micModelLoading}
       aria-label={micModelLoading ? 'Loading voice model' : micActive ? 'Stop visual microphone' : 'Start visual microphone'}
       aria-pressed={micActive}
-      className={`${compact ? 'h-9 w-9' : 'h-11 w-11'} flex items-center justify-center rounded-full border transition focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${
+      className={`${compact ? 'h-9 w-9' : 'h-11 w-11'} flex shrink-0 items-center justify-center rounded-full transition focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${
         micActive
-          ? 'border-primary-500 bg-primary-600 text-white shadow-md'
-          : 'border-neutral-200 bg-white text-neutral-600 hover:border-primary-300 hover:text-primary-600'
+          ? 'bg-action text-white shadow-md'
+          : 'text-text-muted hover:bg-action-tint hover:text-action-deep'
       }`}
     >
       <MicrophoneIcon className="h-4 w-4" />
@@ -304,213 +301,298 @@ export default function CleaChat() {
     );
   }
 
+  // Figures are numbered across the whole conversation, so the transcript
+  // references and the /clea figure column agree on "Figure N".
+  const figureStarts: number[] = [];
+  {
+    let n = 0;
+    for (const m of messages) {
+      figureStarts.push(n);
+      n += shownImagesOf(m).length;
+    }
+  }
+  const allFigures = messages.flatMap((m) => shownImagesOf(m));
+
+  const header = (
+    <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+      <div className="flex items-center gap-3">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">C</div>
+        <div>
+          <h2 className="text-sm font-semibold text-ink">Clea</h2>
+          <p className="text-xs text-text-muted">Study Assistant</p>
+          {watchEnabled && activity && (
+            <p className="text-xs font-medium text-action-deep">
+              Watching: Q{activity.questionNumber}/{activity.totalQuestions}
+              {activity.subject ? ` · ${activity.subject}` : ''}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={toggleWatch}
+          aria-label={watchEnabled ? 'Turn off Watch' : 'Turn on Watch'}
+          aria-pressed={watchEnabled}
+          className={`flex items-center justify-center rounded-full p-1.5 transition focus:outline-none focus:ring-2 focus:ring-action ${
+            watchEnabled
+              ? 'bg-action-tint text-action-deep'
+              : 'text-text-subtle hover:bg-neutral-100 hover:text-text-muted'
+          }`}
+        >
+          {watchEnabled ? <EyeIcon className="h-4 w-4" /> : <EyeSlashIcon className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => setAutoPlay((on) => !on)}
+          aria-label={autoPlay ? 'Turn off auto-play replies' : 'Turn on auto-play replies'}
+          aria-pressed={autoPlay}
+          title={autoPlay ? 'Auto-play: on' : 'Auto-play: off'}
+          className={`flex items-center justify-center rounded-full p-1.5 transition focus:outline-none focus:ring-2 focus:ring-action ${
+            autoPlay
+              ? 'bg-action-tint text-action-deep'
+              : 'text-text-subtle hover:bg-neutral-100 hover:text-text-muted'
+          }`}
+        >
+          {autoPlay ? <SpeakerWaveIcon className="h-4 w-4" /> : <SpeakerXMarkIcon className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={startLive}
+          aria-label="Start Clea Live"
+          className="flex items-center gap-1 rounded-full bg-action px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-action-strong focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2"
+        >
+          <BoltIcon className="h-3.5 w-3.5" />
+          Live
+        </button>
+        <button
+          type="button"
+          onClick={clearChat}
+          aria-label="Clear chat"
+          className="rounded-lg p-2 text-text-subtle transition hover:bg-neutral-100 hover:text-danger focus:outline-none focus:ring-2 focus:ring-action"
+        >
+          <TrashIcon className="h-4 w-4" />
+        </button>
+        {!isPage && (
+          <button
+            type="button"
+            onClick={closeClea}
+            aria-label="Close Clea study assistant"
+            className="rounded-lg p-2 text-text-muted transition hover:bg-neutral-100 hover:text-ink focus:outline-none focus:ring-2 focus:ring-action"
+          >
+            <XMarkIcon className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+    </header>
+  );
+
+  const messageList = (
+    <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto bg-neutral-100 p-4" aria-live="polite">
+      {messages.map((message, index) => {
+        const isUser = message.role === 'user';
+        const text = getMessageText(message);
+        const grounded = groundingOf(message);
+        const msgKey = message.id || String(index);
+        const justCopied = copiedId === msgKey;
+        const isPlaying = ttsId === msgKey;
+        const shownImages = shownImagesOf(message);
+        const verdicts = verdictsOf(message);
+        const actions = (
+          <div className={`mt-1.5 flex items-center gap-1 ${isUser ? 'justify-end' : 'justify-start'}`}>
+            {/* Only the icons fade — a badge inside the dimmed group
+                inherits its opacity and is unreadable at rest. */}
+            <span className={`flex gap-1 ${isUser ? 'opacity-60' : 'opacity-40'} transition-opacity hover:opacity-100`}>
+              <button
+                type="button"
+                onClick={() => copyMessage(message, msgKey)}
+                aria-label={justCopied ? 'Copied' : 'Copy message'}
+                className={`rounded p-0.5 transition ${justCopied ? 'text-emerald-600 opacity-100' : isUser ? 'hover:text-ink' : 'hover:text-ink'}`}
+              >
+                {justCopied ? <CheckIcon className="h-3.5 w-3.5" /> : <ClipboardIcon className="h-3.5 w-3.5" />}
+              </button>
+              {!isUser && (
+                <button
+                  type="button"
+                  onClick={() => playMessage(text, msgKey)}
+                  disabled={isPlaying}
+                  aria-label={isPlaying ? 'Playing message' : 'Play message'}
+                  aria-pressed={isPlaying}
+                  className={`rounded p-0.5 transition ${isPlaying ? 'text-action-deep opacity-100 animate-pulse' : 'hover:text-ink'}`}
+                >
+                  <SpeakerWaveIcon className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </span>
+            {grounded !== null && (
+              <span
+                title={
+                  grounded
+                    ? 'Based on First Aid, Pathoma, or the question bank'
+                    : 'Those sources returned nothing — this is the model’s own knowledge'
+                }
+                className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide ${
+                  grounded
+                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                    : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                }`}
+              >
+                {grounded ? 'Verified' : 'AI'}
+              </span>
+            )}
+          </div>
+        );
+        // The system prompt bans markdown, but the model emits it in
+        // ~37% of replies and nothing renders it — so asterisks and
+        // list markers reach the user literally. Strip on display,
+        // same as the TTS path already does.
+        const textBody = (
+          <p>
+            {message.parts
+              .filter((part) => part.type === 'text')
+              .map((part, partIndex) => (
+                <span key={partIndex}>{stripMarkdown((part as { text: string }).text)}</span>
+              ))}
+          </p>
+        );
+        if (isUser) {
+          return (
+            <div key={msgKey} className="flex justify-end">
+              <div className="max-w-[85%] rounded-2xl rounded-br-md bg-neutral-200 px-3 py-2 text-sm leading-relaxed text-ink">
+                {textBody}
+                {actions}
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div key={msgKey} className="flex justify-start gap-2.5">
+            <div
+              aria-hidden="true"
+              className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white"
+            >
+              C
+            </div>
+            <div className="min-w-0 max-w-[85%] text-sm leading-relaxed text-ink-soft">
+              {textBody}
+              {verdicts.map((verdict, i) => (
+                <CleaVerdict key={i} {...verdict} />
+              ))}
+              {isPage
+                ? shownImages.map((img, i) => (
+                    <CleaFigureReference
+                      key={i}
+                      index={figureStarts[index] + i}
+                      caption={img.caption}
+                    />
+                  ))
+                : <CleaFigures images={shownImages} startIndex={figureStarts[index]} />}
+              {actions}
+            </div>
+          </div>
+        );
+      })}
+      {status === 'submitted' && (
+        <div className="flex justify-start gap-2.5">
+          <div
+            aria-hidden="true"
+            className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white"
+          >
+            C
+          </div>
+          <p className="text-sm leading-relaxed text-text-muted">Clea is thinking…</p>
+        </div>
+      )}
+    </div>
+  );
+
+  const composer = (
+    <form
+      onSubmit={handleSend}
+      className="flex items-center gap-1.5 border-t border-neutral-200 bg-white p-2.5"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-1 rounded-full bg-neutral-100 py-1 pl-1 pr-1.5">
+        {microphoneButton(true)}
+        <label htmlFor={isPage ? 'clea-message-page' : 'clea-message'} className="sr-only">Message Clea</label>
+        <input
+          ref={inputRef}
+          id={isPage ? 'clea-message-page' : 'clea-message'}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={micActive ? 'Listening...' : 'Ask Clea...'}
+          autoComplete="off"
+          className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-sm text-ink outline-none placeholder:text-text-subtle"
+        />
+        <button
+          type="submit"
+          disabled={!draft.trim()}
+          aria-label="Send message"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-white transition hover:bg-action-strong focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <PaperAirplaneIcon className="h-4 w-4" />
+        </button>
+      </div>
+    </form>
+  );
+
+  // The avatar tile's slot: FloatingAvatar portals the contained tile
+  // here while it owns the voice surface. Rendered only while claimed,
+  // so the conversation pays no layout cost for a hidden avatar.
+  const avatarSlot = voiceSurface === 'avatar' && (
+    <div
+      id={AVATAR_TILE_SLOT_ID}
+      data-testid="clea-avatar-slot"
+      className="border-b border-neutral-200 bg-white px-4 py-4"
+    />
+  );
+
+  if (isPage) {
+    return (
+      <section
+        role="region"
+        aria-label="Clea study assistant"
+        className="grid items-start gap-6 lg:grid-cols-[minmax(0,720px)_minmax(0,1fr)]"
+      >
+        <div className="flex h-[calc(100vh-13rem)] min-h-[520px] flex-col overflow-hidden rounded-[20px] bg-white shadow-card">
+          {header}
+          {avatarSlot}
+          {messageList}
+          {composer}
+        </div>
+        <aside aria-label="Figures from Clea" className="min-w-0">
+          <h3 className="text-eyebrow uppercase text-text-muted">Figures</h3>
+          {allFigures.length > 0 ? (
+            <div className="mt-3 space-y-5">
+              <CleaFigures images={allFigures} />
+            </div>
+          ) : (
+            <p className="mt-3 max-w-[42ch] text-caption leading-relaxed text-text-muted">
+              When Clea shows a figure from a question — a rash photo, a scan, an EKG — it appears
+              here, beside the conversation.
+            </p>
+          )}
+        </aside>
+      </section>
+    );
+  }
+
   return (
     <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 md:bottom-6 md:right-6">
       {mode === 'chat' ? (
         <section
           role="dialog"
           aria-label="Clea study assistant"
-          className="flex h-[min(480px,calc(100vh-6rem))] w-[calc(100vw-2rem)] max-w-[360px] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl"
+          className="flex h-[min(600px,calc(100vh-6rem))] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-[20px] bg-white shadow-float"
         >
-          <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-600 text-sm font-bold text-white">C</div>
-              <div>
-                <h2 className="text-sm font-semibold text-neutral-900">Clea</h2>
-                <p className="text-xs text-neutral-500">Study Assistant</p>
-                {watchEnabled && activity && (
-                  <p className="text-xs font-medium text-primary-600">
-                    Watching: Q{activity.questionNumber}/{activity.totalQuestions}
-                    {activity.subject ? ` · ${activity.subject}` : ''}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={toggleWatch}
-                aria-label={watchEnabled ? 'Turn off Watch' : 'Turn on Watch'}
-                aria-pressed={watchEnabled}
-                className={`flex items-center justify-center rounded-full p-1.5 transition focus:outline-none focus:ring-2 focus:ring-primary-500 ${
-                  watchEnabled
-                    ? 'bg-primary-50 text-primary-600'
-                    : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600'
-                }`}
-              >
-                {watchEnabled ? <EyeIcon className="h-4 w-4" /> : <EyeSlashIcon className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setAutoPlay((on) => !on)}
-                aria-label={autoPlay ? 'Turn off auto-play replies' : 'Turn on auto-play replies'}
-                aria-pressed={autoPlay}
-                title={autoPlay ? 'Auto-play: on' : 'Auto-play: off'}
-                className={`flex items-center justify-center rounded-full p-1.5 transition focus:outline-none focus:ring-2 focus:ring-primary-500 ${
-                  autoPlay
-                    ? 'bg-primary-50 text-primary-600'
-                    : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600'
-                }`}
-              >
-                {autoPlay ? <SpeakerWaveIcon className="h-4 w-4" /> : <SpeakerXMarkIcon className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={startLive}
-                aria-label="Start Clea Live"
-                className="flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-1.5 text-xs font-semibold text-primary-600 transition hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              >
-                    <BoltIcon className="h-3.5 w-3.5" />
-                Live
-              </button>
-              <button
-                type="button"
-                onClick={clearChat}
-                aria-label="Clear chat"
-                className="rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-100 hover:text-red-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              >
-                <TrashIcon className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={closeClea}
-                aria-label="Close Clea study assistant"
-                className="rounded-lg p-2 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              >
-                <XMarkIcon className="h-5 w-5" />
-              </button>
-            </div>
-          </header>
-
-          <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-neutral-50 p-4" aria-live="polite">
-            {messages.map((message, index) => {
-              const isUser = message.role === 'user';
-              const text = getMessageText(message);
-              const grounded = groundingOf(message);
-              const msgKey = message.id || String(index);
-              const justCopied = copiedId === msgKey;
-              const isPlaying = ttsId === msgKey;
-              const shownImages = shownImagesOf(message);
-              return (
-                <div key={msgKey} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                    isUser
-                      ? 'rounded-br-md bg-primary-600 text-white'
-                      : 'rounded-bl-md border border-neutral-200 bg-white text-neutral-700'
-                  }`}>
-                    {/* The system prompt bans markdown, but the model emits it in
-                        ~37% of replies and nothing renders it — so asterisks and
-                        list markers reach the user literally. Strip on display,
-                        same as the TTS path already does. */}
-                    <p>
-                      {message.parts
-                        .filter((part) => part.type === 'text')
-                        .map((part, index) => (
-                          <span key={index}>{stripMarkdown((part as { text: string }).text)}</span>
-                        ))}
-                    </p>
-                    {shownImages.map((img, i) => (
-                      <figure key={i} className="mt-2 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
-                        {/* unoptimized + width/height 0: img.url is a dynamic remote
-                            URL with unknown dimensions and no remotePatterns in
-                            next.config — same pattern as the quiz page's images,
-                            height capped for the chat bubble. */}
-                        <Image
-                          src={img.url}
-                          alt={img.alt}
-                          width={0}
-                          height={0}
-                          sizes="100vw"
-                          unoptimized
-                          style={{ width: '100%', height: 'auto' }}
-                          className="max-h-64 object-contain"
-                        />
-                        {img.caption && (
-                          <figcaption className="border-t border-neutral-200 px-2 py-1.5 text-xs text-neutral-500">{img.caption}</figcaption>
-                        )}
-                      </figure>
-                    ))}
-                    <div className={`mt-1.5 flex items-center gap-1 ${isUser ? 'justify-end' : 'justify-start'}`}>
-                      {/* Only the icons fade — a badge inside the dimmed group
-                          inherits its opacity and is unreadable at rest. */}
-                      <span className={`flex gap-1 ${isUser ? 'opacity-60' : 'opacity-40'} transition-opacity hover:opacity-100`}>
-                      <button
-                        type="button"
-                        onClick={() => copyMessage(message, msgKey)}
-                        aria-label={justCopied ? 'Copied' : 'Copy message'}
-                        className={`rounded p-0.5 transition ${justCopied ? 'text-emerald-600 opacity-100' : isUser ? 'hover:text-white' : 'hover:text-neutral-900'}`}
-                      >
-                        {justCopied ? <CheckIcon className="h-3.5 w-3.5" /> : <ClipboardIcon className="h-3.5 w-3.5" />}
-                      </button>
-                      {!isUser && (
-                        <button
-                          type="button"
-                          onClick={() => playMessage(text, msgKey)}
-                          disabled={isPlaying}
-                          aria-label={isPlaying ? 'Playing message' : 'Play message'}
-                          aria-pressed={isPlaying}
-                          className={`rounded p-0.5 transition ${isPlaying ? 'text-primary-600 opacity-100 animate-pulse' : 'hover:text-neutral-900'}`}
-                        >
-                          <SpeakerWaveIcon className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      </span>
-                      {grounded !== null && (
-                        <span
-                          title={
-                            grounded
-                              ? 'Based on First Aid, Pathoma, or the question bank'
-                              : 'Those sources returned nothing — this is the model’s own knowledge'
-                          }
-                          className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide ${
-                            grounded
-                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                              : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-                          }`}
-                        >
-                          {grounded ? 'Verified' : 'AI'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-            {status === 'submitted' && (
-              <div className="flex justify-start">
-                <p className="max-w-[85%] rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-700">
-                  Clea is thinking…
-                </p>
-              </div>
-            )}
-          </div>
-
-          <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-neutral-200 bg-white p-3">
-            {microphoneButton(true)}
-            <label htmlFor="clea-message" className="sr-only">Message Clea</label>
-            <input
-              ref={inputRef}
-              id="clea-message"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder={micActive ? 'Listening...' : 'Ask Clea...'}
-              autoComplete="off"
-              className="min-w-0 flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-sm text-neutral-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-50"
-            />
-            <button
-              type="submit"
-              disabled={!draft.trim()}
-              aria-label="Send message"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-600 text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-neutral-300"
-            >
-              <PaperAirplaneIcon className="h-4 w-4" />
-            </button>
-          </form>
+          {header}
+          {avatarSlot}
+          {messageList}
+          {composer}
         </section>
       ) : (
         <div className="relative flex items-end justify-end">
           {micActive && (
-            <p className="absolute bottom-1 right-16 whitespace-nowrap rounded-full border border-[#dedede] bg-white px-3 py-1.5 text-xs font-semibold text-[#11224E] shadow-[0_8px_24px_rgba(28,28,28,0.12)]" aria-live="polite">
+            <p className="absolute bottom-1 right-16 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-raised" aria-live="polite">
               Listening...
             </p>
           )}
@@ -518,16 +600,16 @@ export default function CleaChat() {
             type="button"
             onClick={() => setMode('chat')}
             aria-label="Open Clea study assistant"
-            className="group relative grid h-14 w-14 place-items-center rounded-full bg-[#444444] text-white shadow-[0_12px_32px_rgba(17,34,78,0.28)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#11224E] hover:shadow-[0_16px_36px_rgba(17,34,78,0.32)] focus:outline-none focus:ring-2 focus:ring-[#444444] focus:ring-offset-2"
+            className="group relative grid h-14 w-14 place-items-center rounded-full bg-ink text-white shadow-float transition duration-200 hover:-translate-y-0.5 hover:bg-ink-strong focus:outline-none focus:ring-2 focus:ring-ink focus:ring-offset-2"
           >
             <ChatBubbleOvalLeftEllipsisIcon className="relative h-6 w-6 stroke-2" />
             {micActive && (
               <span
                 aria-hidden="true"
-                className="absolute right-0 top-0 h-3.5 w-3.5 animate-pulse rounded-full border-[3px] border-[#F6F5F2] bg-[#EF4444]"
+                className="absolute right-0 top-0 h-3.5 w-3.5 animate-pulse rounded-full border-[3px] border-white bg-rose-500"
               />
             )}
-            <span className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md bg-[#11224E] px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <span className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               Ask Clea
             </span>
           </button>

@@ -2,8 +2,11 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { XMarkIcon, PlayIcon, MicrophoneIcon } from '@heroicons/react/24/outline';
 import { useCleaAgent } from '@/lib/clea-agent-context';
+import { AvatarTile } from './clea/AvatarTile';
+import { AVATAR_TILE_SLOT_ID, deriveAvatarTilePhase } from '@/lib/avatar-tile';
 import { stripMarkdown } from '@/lib/strip-markdown';
 import { SentenceStreamer } from '@/lib/flashhead/sentences';
 import {
@@ -46,10 +49,6 @@ interface FaceSegment {
 
 export default function FloatingAvatar() {
   const [expanded, setExpanded] = useState(false);
-  const [pos, setPos] = useState(() => ({
-    x: typeof window === 'undefined' ? 300 : window.innerWidth - SIZE - 24,
-    y: 24,
-  }));
   const THUMB_SIZE = 64;
   const [thumbPos, setThumbPos] = useState({ x: 300, y: 48 });
 
@@ -128,6 +127,14 @@ export default function FloatingAvatar() {
   const faceWsRef = useRef<WebSocket | null>(null);
   const allocationRef = useRef<Allocation | null>(null);
   const faceStateRef = useRef<'down' | 'connecting' | 'live'>('down');
+  // Render mirrors of the two lifecycle refs — the refs stay the source
+  // of truth for the session logic; these exist only so the contained
+  // tile (components/clea/AvatarTile) can show its designed state.
+  const [facePhase, setFacePhase] = useState<'down' | 'connecting' | 'live'>('down');
+  const setFaceState = (s: 'down' | 'connecting' | 'live') => {
+    faceStateRef.current = s;
+    setFacePhase(s);
+  };
   const faceSeqRef = useRef(0);
   const faceEpochRef = useRef(0);
   const faceIntentionalCloseRef = useRef(false);
@@ -147,7 +154,7 @@ export default function FloatingAvatar() {
     }
     const alloc = allocationRef.current;
     allocationRef.current = null;
-    faceStateRef.current = 'down';
+    setFaceState('down');
     if (alloc && FLASHHEAD_URL) void releaseStream(FLASHHEAD_URL, alloc.stream_id);
   };
 
@@ -157,7 +164,7 @@ export default function FloatingAvatar() {
     // the slot, and keep Clea going voice-only.
     faceWsRef.current = null;
     allocationRef.current = null;
-    faceStateRef.current = 'down';
+    setFaceState('down');
     trace('face-drop');
     setFaceNotice('Live face disconnected — voice and text continue.');
     stopAvatarSession();
@@ -165,7 +172,7 @@ export default function FloatingAvatar() {
 
   const connectFace = async (meterSessionId: string): Promise<boolean> => {
     if (!FLASHHEAD_URL) return false;
-    faceStateRef.current = 'connecting';
+    setFaceState('connecting');
     let alloc: Allocation;
     try {
       alloc = await allocateStream(FLASHHEAD_URL, meterSessionId);
@@ -177,7 +184,7 @@ export default function FloatingAvatar() {
           ? 'Clea’s live face is busy with other students right now — voice and text still work.'
           : 'Live face is unavailable right now — voice and text still work.',
       );
-      faceStateRef.current = 'down';
+      setFaceState('down');
       return false;
     }
     allocationRef.current = alloc;
@@ -223,7 +230,7 @@ export default function FloatingAvatar() {
     // From here, an unexpected close is a mid-session drop.
     ws.onclose = () => { if (!faceIntentionalCloseRef.current) handleFaceDrop(); };
     ws.onerror = () => { if (!faceIntentionalCloseRef.current) handleFaceDrop(); };
-    faceStateRef.current = 'live';
+    setFaceState('live');
     trace('face-live', { port: alloc.worker_port });
     return true;
   };
@@ -266,6 +273,11 @@ export default function FloatingAvatar() {
   // ---- Metered avatar session (payments) --------------------------------
   const avatarSessionIdRef = useRef<string | null>(null);
   const avatarSessionStateRef = useRef<'idle' | 'starting' | 'live' | 'blocked'>('idle');
+  const [sessionPhase, setSessionPhase] = useState<'idle' | 'starting' | 'live' | 'blocked'>('idle');
+  const setSessionState = (s: 'idle' | 'starting' | 'live' | 'blocked') => {
+    avatarSessionStateRef.current = s;
+    setSessionPhase(s);
+  };
   const avatarSurfaceGenRef = useRef(0);
   const [avatarCapMessage, setAvatarCapMessage] = useState<string | null>(null);
 
@@ -273,7 +285,7 @@ export default function FloatingAvatar() {
     if (!FLASHHEAD_URL) return; // voice-only surface: nothing to meter
     if (avatarSessionStateRef.current === 'starting' || avatarSessionStateRef.current === 'live') return;
     if (avatarSessionStateRef.current === 'blocked') return;
-    avatarSessionStateRef.current = 'starting';
+    setSessionState('starting');
     const gen = avatarSurfaceGenRef.current;
     let sessionId: string | null = null;
     try {
@@ -285,7 +297,7 @@ export default function FloatingAvatar() {
       if (res.status === 402) {
         const data = (await res.json().catch(() => null)) as { message?: string } | null;
         if (gen === avatarSurfaceGenRef.current) {
-          avatarSessionStateRef.current = 'blocked';
+          setSessionState('blocked');
           setAvatarCapMessage(
             data?.message ??
               'You have used all of your live avatar minutes for now. Text-mode Clea and the quiz are still available.',
@@ -309,12 +321,12 @@ export default function FloatingAvatar() {
           keepalive: true,
         }).catch(() => {});
       }
-      avatarSessionStateRef.current = 'idle';
+      setSessionState('idle');
       return;
     }
     if (!sessionId) {
       // No meter session, no face — never run the face unmetered.
-      avatarSessionStateRef.current = 'idle';
+      setSessionState('idle');
       setFaceNotice('Live face is unavailable right now — voice and text still work.');
       return;
     }
@@ -330,7 +342,7 @@ export default function FloatingAvatar() {
       stopAvatarSession();
       return;
     }
-    avatarSessionStateRef.current = 'live';
+    setSessionState('live');
     setAvatarCapMessage(null);
     setFaceNotice(null);
   };
@@ -343,7 +355,7 @@ export default function FloatingAvatar() {
     // Reset to idle (including from 'blocked') so the next surface-take
     // re-checks with the server — the server is the source of truth, and a
     // user who just upgraded must not stay blocked by a stale client flag.
-    avatarSessionStateRef.current = 'idle';
+    setSessionState('idle');
     if (!id) return;
     fetch('/api/avatar-session', {
       method: 'POST',
@@ -728,73 +740,46 @@ export default function FloatingAvatar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voiceSurface]);
 
-  // The orb taking the voice surface means the widget itself must close,
-  // not just go silent — otherwise both would sit open at once.
+  // Losing the voice surface (the orb takes it, the conversation closes)
+  // collapses the tile — the surface exists only while the avatar owns
+  // the conversation's head.
   useEffect(() => {
-    if (expanded && voiceSurface === 'orb') setExpanded(false);
+    if (expanded && voiceSurface !== 'avatar') setExpanded(false);
   }, [expanded, voiceSurface]);
 
-  const clampPos = (x: number, y: number) => ({
-    x: Math.min(Math.max(x, 0), window.innerWidth - SIZE),
-    y: Math.min(Math.max(y, 0), window.innerHeight - SIZE),
-  });
+  // The contained tile renders into the conversation surface's slot
+  // (components/CleaChat renders it while the avatar owns the surface).
+  // The slot can mount a render after the thumb click that claimed the
+  // surface, so poll briefly for it; if it never appears (a surface
+  // without the conversation mounted), the tile falls back to a docked
+  // card — still contained, never a free-floating overlay.
+  const [tileSlot, setTileSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!expanded) {
+      if (tileSlot) setTileSlot(null);
+      return;
+    }
+    if (tileSlot && document.contains(tileSlot)) return;
+    const find = () => {
+      const el = document.getElementById(AVATAR_TILE_SLOT_ID);
+      if (el) setTileSlot(el);
+      return el;
+    };
+    if (find()) return;
+    const timer = setInterval(() => {
+      if (find()) clearInterval(timer);
+    }, 200);
+    const stop = setTimeout(() => clearInterval(timer), 5000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(stop);
+    };
+  }, [expanded, tileSlot]);
 
   // Thumbnail is itself a <button>, so `closest('button')` would always match
   // and block dragging — track movement distance instead and let onClick
   // check draggedRef to tell a real drag from a plain click.
   const draggedRef = useRef(false);
-
-  const handleDragStart = (e: React.MouseEvent) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    draggedRef.current = false;
-    dragRef.current = { startX: e.clientX, startY: e.clientY, posX: pos.x, posY: pos.y };
-    const onMove = (ev: MouseEvent) => {
-      if (!dragRef.current) return;
-      if (Math.abs(ev.clientX - dragRef.current.startX) > 3 || Math.abs(ev.clientY - dragRef.current.startY) > 3) {
-        draggedRef.current = true;
-      }
-      // bottom-anchored: mouse moving down should shrink `bottom`, not grow it
-      setPos(
-        clampPos(
-          dragRef.current.posX + ev.clientX - dragRef.current.startX,
-          dragRef.current.posY - (ev.clientY - dragRef.current.startY),
-        ),
-      );
-    };
-    const onUp = () => {
-      dragRef.current = null;
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    const t = e.touches[0];
-    draggedRef.current = false;
-    dragRef.current = { startX: t.clientX, startY: t.clientY, posX: pos.x, posY: pos.y };
-    const onMove = (ev: TouchEvent) => {
-      if (!dragRef.current) return;
-      if (Math.abs(ev.touches[0].clientX - dragRef.current.startX) > 3 || Math.abs(ev.touches[0].clientY - dragRef.current.startY) > 3) {
-        draggedRef.current = true;
-      }
-      setPos(
-        clampPos(
-          dragRef.current.posX + ev.touches[0].clientX - dragRef.current.startX,
-          dragRef.current.posY - (ev.touches[0].clientY - dragRef.current.startY),
-        ),
-      );
-    };
-    const onEnd = () => {
-      dragRef.current = null;
-      document.removeEventListener('touchmove', onMove);
-      document.removeEventListener('touchend', onEnd);
-    };
-    document.addEventListener('touchmove', onMove);
-    document.addEventListener('touchend', onEnd);
-  };
 
   const clampThumbPos = (x: number, y: number) => ({
     x: Math.min(Math.max(x, 0), window.innerWidth - THUMB_SIZE),
@@ -870,113 +855,120 @@ export default function FloatingAvatar() {
     );
   }
 
-  return (
-    <div
-      className="fixed z-50 cursor-grab touch-none select-none active:cursor-grabbing"
-      style={{ left: pos.x, bottom: pos.y, width: SIZE, height: SIZE }}
-      onMouseDown={handleDragStart}
-      onTouchStart={handleTouchStart}
-    >
-      <div className="relative h-full w-full">
-        {/* Circular clip lives on its own layer — corner-positioned buttons below sit
-            outside this mask so they aren't clipped by the rounded-full circle. */}
-        <div className="absolute inset-0 overflow-hidden rounded-full border-2 border-white shadow-2xl bg-neutral-800">
-          {/* Idle video is the always-opaque BOTTOM layer; only the canvas on
-              top fades. Fading both at once (idle 0->1, canvas 1->0) made each
-              pass through ~0.5 opacity mid-transition, and 0.5-over-0.5 alpha
-              compositing sums to less than full opacity against this div's bg —
-              a visible brightness dip that read as a "light change". Keeping the
-              bottom opaque removes the dip. NOTE: the old Wav2Lip flow also
-              seek-matched idle to the last live frame (idle was the same clip
-              as the face source); FlashHead renders from a still photo, so no
-              such alignment exists — idle is paused under the opaque canvas
-              during talk and simply resumes on talk-off. */}
-          <video
-            ref={idleVideoRef}
-            key={videoSrc}
-            src={videoSrc}
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="absolute inset-0 h-full w-full object-cover"
-            style={{ opacity: 1 }}
-          />
-          <canvas
-            ref={canvasRef}
-            width={SIZE}
-            height={SIZE}
-            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-in-out"
-            style={{ opacity: streaming ? 1 : 0 }}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setExpanded(false);
-            if (voiceSurface === 'avatar') setVoiceSurface(null);
-          }}
-          aria-label="Close avatar"
-          className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70"
-        >
-          <XMarkIcon className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={replayLast}
-          disabled={loading || !lastSpokenTextRef.current}
-          aria-label="Replay last reply"
-          className="absolute bottom-1 left-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 disabled:opacity-50"
-        >
-          <PlayIcon className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleMic();
-          }}
-          disabled={micModelLoading}
-          aria-label={micModelLoading ? 'Loading voice model' : micActive ? 'Stop listening' : 'Start listening'}
-          aria-pressed={micActive}
-          className={`absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full text-white transition disabled:cursor-wait disabled:opacity-50 ${
-            micActive ? 'bg-primary-600' : 'bg-black/50 hover:bg-black/70'
-          }`}
-        >
-          <MicrophoneIcon className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={runTtsStream}
-          disabled={loading}
-          aria-label="Speak custom text (dev test)"
-          className="absolute bottom-1 left-8 flex h-6 w-6 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 disabled:opacity-50"
-        >
-          <PlayIcon className="h-3.5 w-3.5 rotate-90" />
-        </button>
-      </div>
+  // The expanded surface is a CONTAINED TILE (Ruling 8): it renders into
+  // the conversation's slot (widget panel or /clea page) with the
+  // transcript below it — never a free-floating circle over content.
+  // The session/face logic above is untouched; only the shell changed.
+  const tilePhase = deriveAvatarTilePhase({
+    capMessage: avatarCapMessage,
+    sessionState: sessionPhase,
+    faceState: facePhase,
+    micActive,
+    speaking: streaming,
+  });
+
+  const tile = (
+    <>
+      <AvatarTile
+        phase={tilePhase}
+        capMessage={avatarCapMessage}
+        notice={faceNotice}
+        controls={
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setExpanded(false);
+                if (voiceSurface === 'avatar') setVoiceSurface(null);
+              }}
+              aria-label="Close avatar"
+              className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70"
+            >
+              <XMarkIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={replayLast}
+              disabled={loading || !lastSpokenTextRef.current}
+              aria-label="Replay last reply"
+              className="absolute bottom-2 left-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 disabled:opacity-50"
+            >
+              <PlayIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleMic();
+              }}
+              disabled={micModelLoading}
+              aria-label={micModelLoading ? 'Loading voice model' : micActive ? 'Stop listening' : 'Start listening'}
+              aria-pressed={micActive}
+              className={`absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full text-white transition disabled:cursor-wait disabled:opacity-50 ${
+                micActive ? 'bg-action' : 'bg-black/50 hover:bg-black/70'
+              }`}
+            >
+              <MicrophoneIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={runTtsStream}
+              disabled={loading}
+              aria-label="Speak custom text (dev test)"
+              className="absolute bottom-2 left-11 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 disabled:opacity-50"
+            >
+              <PlayIcon className="h-4 w-4 rotate-90" />
+            </button>
+          </>
+        }
+      >
+        {/* Idle video is the always-opaque BOTTOM layer; only the canvas on
+            top fades. Fading both at once (idle 0->1, canvas 1->0) made each
+            pass through ~0.5 opacity mid-transition, and 0.5-over-0.5 alpha
+            compositing sums to less than full opacity against the tile bg —
+            a visible brightness dip that read as a "light change". Keeping
+            the bottom opaque removes the dip. NOTE: the old Wav2Lip flow also
+            seek-matched idle to the last live frame (idle was the same clip
+            as the face source); FlashHead renders from a still photo, so no
+            such alignment exists — idle is paused under the opaque canvas
+            during talk and simply resumes on talk-off. */}
+        <video
+          ref={idleVideoRef}
+          key={videoSrc}
+          src={videoSrc}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: 1 }}
+        />
+        <canvas
+          ref={canvasRef}
+          width={SIZE}
+          height={SIZE}
+          className="absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-in-out"
+          style={{ opacity: streaming ? 1 : 0 }}
+        />
+      </AvatarTile>
       {(loading || latencyMs !== null) && (
-        <div className="absolute -bottom-6 left-0 w-full text-center text-xs font-medium text-neutral-700">
+        <p className="mt-1 text-center text-[11px] font-medium text-text-subtle">
           {loading ? 'syncing...' : latencyMs === -1 ? 'failed (server down?)' : `${latencyMs!.toFixed(0)}ms`}
-        </div>
+        </p>
       )}
-      {avatarCapMessage && (
-        <div
-          role="alert"
-          className="absolute -bottom-6 left-1/2 w-64 -translate-x-1/2 rounded-lg bg-neutral-900 px-3 py-2 text-center text-xs font-medium text-white shadow-xl"
-        >
-          {avatarCapMessage}
-        </div>
-      )}
-      {faceNotice && !avatarCapMessage && (
-        <div
-          role="status"
-          className="absolute -bottom-6 left-1/2 w-64 -translate-x-1/2 rounded-lg bg-neutral-900 px-3 py-2 text-center text-xs font-medium text-white shadow-xl"
-        >
-          {faceNotice}
-        </div>
-      )}
+    </>
+  );
+
+  if (tileSlot) return createPortal(tile, tileSlot);
+
+  // Fallback: no conversation slot is mounted (a surface without the
+  // Clea conversation) — dock the same tile in a card at the corner.
+  // Contained, fixed-size, and never over a transcript: if a transcript
+  // were visible, its slot would exist and the portal above would win.
+  return (
+    <div className="fixed bottom-24 right-4 z-50 w-[324px] max-w-[calc(100vw-2rem)] rounded-[20px] bg-white p-3 shadow-float md:right-6">
+      {tile}
     </div>
   );
 }
