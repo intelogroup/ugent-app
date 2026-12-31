@@ -11,5 +11,10 @@ export { StatBlock, type StatBlockProps } from './StatBlock';
 export { Row, type RowProps } from './Row';
 export { Chip, type ChipProps, type ChipTone } from './Chip';
 export { Tabs, type TabsProps, type TabItem } from './Tabs';
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedOption,
+} from './SegmentedControl';
 export { Toggle, type ToggleProps } from './Toggle';
 export { StatSkeleton, RowsSkeleton, ChartSkeleton, QuizSkeleton, SkeletonBlock } from './Skeleton';

@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -22,6 +21,9 @@ import {
   countIncorrect,
   countAnswered,
 } from '@/lib/quiz-lifecycle';
+import { Button, Chip, Figure, QuizSkeleton } from '@/components/ui';
+import { AnswerRow } from '@/components/quiz/AnswerRow';
+import { splitStemAsk } from '@/lib/quiz-presentation';
 
 interface AnswerOption {
   text: string;
@@ -110,6 +112,10 @@ export function QuizContent() {
   const subject = searchParams.get('subject');
   const system = searchParams.get('system');
   const limit = searchParams.get('limit') || '20';
+  // Ruling 7: timed, exam-shaped is the default mode; tutor is one tap
+  // away on Create Test. Mode changes the clock's presentation only —
+  // grading, timing state, and attempt persistence are identical.
+  const mode = searchParams.get('mode') === 'tutor' ? 'tutor' : 'timed';
 
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -150,8 +156,20 @@ export function QuizContent() {
   const isLastQuestion = questions ? currentIndex === questions.length - 1 : false;
 
   const correctCount = countCorrect(progress);
-  const incorrectCount = countIncorrect(progress);
   const answeredCount = countAnswered(progress);
+
+  // Timed mode counts down the exam budget (90 seconds per question — the
+  // same pace Create Test quotes); tutor mode counts up. Display only:
+  // elapsedTime, the recorded attempt time, is untouched by mode.
+  const budgetSeconds = questions ? questions.length * 90 : 0;
+  const remainingSeconds = budgetSeconds - elapsedTime;
+  const timerText =
+    mode === 'timed'
+      ? remainingSeconds >= 0
+        ? formatTime(remainingSeconds)
+        : `+${formatTime(-remainingSeconds)}`
+      : formatTime(elapsedTime);
+  const timerLabel = mode === 'timed' ? (remainingSeconds >= 0 ? 'left' : 'over') : 'elapsed';
 
   const handleSubmit = () => {
     if (selectedIndex === null || !currentQuestion) return;
@@ -219,11 +237,8 @@ export function QuizContent() {
   if (!questions) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center h-96">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-            <p className="text-neutral-600">Loading quiz...</p>
-          </div>
+        <div className="mx-auto w-full max-w-[720px]">
+          <QuizSkeleton />
         </div>
       </DashboardLayout>
     );
@@ -232,19 +247,22 @@ export function QuizContent() {
   if (questions.length === 0) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center h-96">
-          <div className="text-center">
-            <p className="text-neutral-900 font-semibold mb-2">No questions match this filter</p>
-            <button onClick={() => router.push('/create-test')} className="btn-primary mt-4">
-              Create New Test
-            </button>
-          </div>
+        <div className="mx-auto flex min-h-96 w-full max-w-[720px] flex-col items-center justify-center text-center">
+          <p className="text-body font-semibold text-ink">No questions match this filter</p>
+          <p className="mt-1 text-ui text-text-muted">Try a broader subject or system selection.</p>
+          <Button className="mt-5" onClick={() => router.push('/create-test')}>
+            Create New Test
+          </Button>
         </div>
       </DashboardLayout>
     );
   }
 
   const isFlagged = flagged.has(currentIndex);
+  const stem = currentQuestion ? splitStemAsk(currentQuestion.text) : null;
+  const wasCorrect = isSubmitted && selectedIndex !== null
+    ? (currentQuestion?.options[selectedIndex]?.isCorrect ?? false)
+    : false;
 
   return (
     <DashboardLayout>
@@ -257,216 +275,161 @@ export function QuizContent() {
         correctCount={correctCount}
         answeredCount={answeredCount}
       />
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="card">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-2xl font-bold text-neutral-900 mb-1">
-                {subject || system || 'Mixed'} Quiz
-              </h1>
-              <p className="text-sm text-neutral-500">
+      <div className="mx-auto w-full max-w-[720px]">
+        {/* Quiet chrome (study §10): one subdued line + a 4px progress
+            bar. The mid-quiz Correct/Incorrect counters are gone — the
+            verdict panel carries that information after each answer. */}
+        <div className="mb-5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-ui text-text-muted">
+              <span className="font-semibold text-ink">
                 Question {currentIndex + 1} of {questions.length}
-              </p>
+              </span>
+              {' · '}
+              {subject || system || 'Mixed'}
+              {' · '}
+              {mode === 'timed' ? 'Timed' : 'Tutor'}
+            </p>
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1.5 text-ui tabular-nums ${
+                  mode === 'timed' && remainingSeconds < 0 ? 'font-semibold text-danger' : 'text-text-muted'
+                }`}
+              >
+                <ClockIcon className="h-4 w-4" aria-hidden="true" />
+                {timerText}
+                <span className="text-caption">{timerLabel}</span>
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsPaused(!isPaused)}
+                className="!min-h-9"
+              >
+                {isPaused ? (
+                  <>
+                    <PlayIcon className="h-4 w-4" aria-hidden="true" />
+                    Resume
+                  </>
+                ) : (
+                  <>
+                    <PauseIcon className="h-4 w-4" aria-hidden="true" />
+                    Pause
+                  </>
+                )}
+              </Button>
             </div>
-            <button onClick={() => setIsPaused(!isPaused)} className="btn-secondary flex items-center gap-2 px-3 py-2">
-              {isPaused ? (
-                <>
-                  <PlayIcon className="w-4 h-4" />
-                  Resume
-                </>
-              ) : (
-                <>
-                  <PauseIcon className="w-4 h-4" />
-                  Pause
-                </>
-              )}
-            </button>
           </div>
-
-          <div className="relative w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
+          <div className="mt-3 h-1 overflow-hidden rounded-full bg-neutral-200">
             <div
-              className="absolute top-0 left-0 h-full bg-primary-600 transition-all duration-300"
+              className="h-full rounded-full bg-action transition-all duration-300"
               style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
             />
-          </div>
-
-          <div className="grid grid-cols-3 gap-4 mt-4">
-            <div className="flex items-center gap-2">
-              <ClockIcon className="w-5 h-5 text-neutral-500" />
-              <div>
-                <p className="text-xs text-neutral-500">Time Spent</p>
-                <p className="text-sm font-semibold text-neutral-900">{formatTime(elapsedTime)}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircleIcon className="w-5 h-5 text-neutral-700" />
-              <div>
-                <p className="text-xs text-neutral-500">Correct</p>
-                <p className="text-sm font-semibold text-neutral-900">{correctCount}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <XCircleIcon className="w-5 h-5 text-neutral-400" />
-              <div>
-                <p className="text-xs text-neutral-500">Incorrect</p>
-                <p className="text-sm font-semibold text-neutral-900">{incorrectCount}</p>
-              </div>
-            </div>
           </div>
         </div>
 
         {currentQuestion && (
           <div className="card">
-            <div className="flex items-start justify-between mb-6">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="bg-primary-100 text-primary-600 px-3 py-1 rounded-full text-xs font-semibold">
-                    {currentQuestion.difficulty?.toUpperCase() || 'MEDIUM'}
-                  </span>
-                </div>
-                <p className="text-lg text-neutral-900 leading-relaxed">{currentQuestion.text}</p>
-
-                {(currentQuestion.images && currentQuestion.images.length > 0) && (
-                  <div className="mt-4 space-y-3">
-                    {currentQuestion.images.map((img, i) => (
-                      <div key={i} className="rounded-lg border border-neutral-200 overflow-hidden bg-neutral-50">
-                        {/* unoptimized: img.url is a dynamic remote URL with unknown
-                            dimensions, no remotePatterns in next.config */}
-                        <Image
-                          src={img.url}
-                          alt={img.caption || `Question image ${i + 1}`}
-                          width={0}
-                          height={0}
-                          sizes="100vw"
-                          unoptimized
-                          style={{ width: '100%', height: 'auto' }}
-                          className="max-h-80 object-contain"
-                        />
-                        {img.caption && (
-                          <p className="px-3 py-2 text-xs text-neutral-500 border-t border-neutral-200">{img.caption}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <Chip>{currentQuestion.difficulty?.toUpperCase() || 'MEDIUM'}</Chip>
               <button
+                type="button"
                 onClick={toggleFlag}
-                className={`ml-4 p-2 rounded-lg transition-colors ${
-                  isFlagged ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+                aria-pressed={isFlagged}
+                aria-label={isFlagged ? 'Unflag question' : 'Flag question'}
+                className={`pressable grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors ${
+                  isFlagged ? 'bg-action-tint text-action' : 'text-text-muted hover:bg-neutral-100'
                 }`}
               >
-                <FlagIcon className="w-5 h-5" />
+                <FlagIcon className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="space-y-3">
-              {currentQuestion.options.map((option, index) => {
-                const isSelected = selectedIndex === index;
-                const showCorrect = isSubmitted && option.isCorrect;
-                const showIncorrect = isSubmitted && isSelected && !option.isCorrect;
+            {stem && (
+              <p className="text-reading text-ink">
+                {stem.ask ? (
+                  <>
+                    {stem.body} <span className="font-semibold">{stem.ask}</span>
+                  </>
+                ) : (
+                  stem.body
+                )}
+              </p>
+            )}
 
-                return (
-                  <button
-                    key={index}
-                    onClick={() => !isSubmitted && setSelectedIndex(index)}
-                    disabled={isSubmitted}
-                    className={`w-full p-4 rounded-lg border-2 text-left transition-all ${
-                      isSubmitted
-                        ? showCorrect
-                          ? 'border-neutral-900 bg-neutral-50'
-                          : showIncorrect
-                          ? 'border-neutral-300 bg-neutral-50'
-                          : 'border-neutral-200 bg-neutral-50'
-                        : isSelected
-                        ? 'border-primary-500 bg-primary-50'
-                        : 'border-neutral-200 hover:border-primary-300 hover:bg-neutral-50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm ${
-                          isSubmitted
-                            ? showCorrect
-                              ? 'bg-neutral-900 text-white'
-                              : showIncorrect
-                              ? 'bg-neutral-300 text-neutral-700'
-                              : 'bg-neutral-200 text-neutral-700'
-                            : isSelected
-                            ? 'bg-primary-500 text-white'
-                            : 'bg-neutral-100 text-neutral-700'
-                        }`}
-                      >
-                        {isSubmitted ? (
-                          showCorrect ? (
-                            <CheckCircleIcon className="w-5 h-5" />
-                          ) : showIncorrect ? (
-                            <XCircleIcon className="w-5 h-5" />
-                          ) : (
-                            String.fromCharCode(65 + index)
-                          )
-                        ) : (
-                          String.fromCharCode(65 + index)
-                        )}
-                      </div>
-                      <span className="flex-1 text-neutral-900">{option.text}</span>
-                    </div>
-                  </button>
-                );
-              })}
+            {currentQuestion.images && currentQuestion.images.length > 0 && (
+              <div className="mt-5 space-y-4">
+                {currentQuestion.images.map((img, i) => (
+                  <Figure
+                    key={i}
+                    src={img.url}
+                    alt={img.caption || `Question image ${i + 1}`}
+                    caption={img.caption}
+                    figureLabel={`Figure ${i + 1}`}
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="mt-6 space-y-2">
+              {currentQuestion.options.map((option, index) => (
+                <AnswerRow
+                  key={index}
+                  letter={String.fromCharCode(65 + index)}
+                  text={option.text}
+                  selected={selectedIndex === index}
+                  submitted={isSubmitted}
+                  isCorrect={option.isCorrect}
+                  onSelect={() => setSelectedIndex(index)}
+                />
+              ))}
             </div>
 
             {!isSubmitted ? (
-              <button
+              <Button
+                className="mt-6 w-full"
                 onClick={handleSubmit}
                 disabled={selectedIndex === null}
-                className="btn-primary w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Submit Answer
-              </button>
+              </Button>
             ) : (
               <div className="mt-6 space-y-4">
-                <div
-                  className={`p-4 rounded-lg ${
-                    currentQuestion.options[selectedIndex!]?.isCorrect
-                      ? 'bg-neutral-50 border-2 border-neutral-900'
-                      : 'bg-neutral-50 border-2 border-neutral-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 mb-2">
-                    {currentQuestion.options[selectedIndex!]?.isCorrect ? (
+                <div className={`rounded-xl p-5 ${wasCorrect ? 'bg-emerald-50' : 'bg-danger-tint'}`}>
+                  <div className="mb-2 flex items-center gap-2">
+                    {wasCorrect ? (
                       <>
-                        <CheckCircleIcon className="w-6 h-6 text-neutral-900" />
-                        <h3 className="font-semibold text-neutral-900">Correct!</h3>
+                        <CheckCircleIcon className="h-6 w-6 text-emerald-500" aria-hidden="true" />
+                        <h3 className="font-semibold text-ink">Correct!</h3>
                       </>
                     ) : (
                       <>
-                        <XCircleIcon className="w-6 h-6 text-neutral-500" />
-                        <h3 className="font-semibold text-neutral-500">Incorrect</h3>
+                        <XCircleIcon className="h-6 w-6 text-danger" aria-hidden="true" />
+                        <h3 className="font-semibold text-ink">Incorrect</h3>
                       </>
                     )}
                   </div>
                   {currentQuestion.explanation && (
-                    <p className="text-neutral-700">{currentQuestion.explanation}</p>
+                    <p className="text-reading text-ink">{currentQuestion.explanation}</p>
                   )}
                 </div>
 
                 <div className="flex gap-3">
-                  <button
+                  <Button
+                    variant="secondary"
                     onClick={handlePrevious}
                     disabled={currentIndex === 0}
-                    className="btn-secondary flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <ArrowLeftIcon className="w-4 h-4" />
+                    <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
                     Previous
-                  </button>
-                  <button onClick={handleNext} disabled={isSaving} className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-50">
+                  </Button>
+                  <Button className="flex-1" onClick={handleNext} loading={isSaving}>
                     {isLastQuestion ? 'Complete Quiz' : 'Next Question'}
-                    <ArrowRightIcon className="w-4 h-4" />
-                  </button>
+                    <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                 </div>
                 {attemptError && (
-                  <p className="text-sm text-rose-600 bg-rose-50 rounded-lg p-3 mt-3">{attemptError}</p>
+                  <p className="rounded-xl bg-danger-tint p-3 text-ui text-danger">{attemptError}</p>
                 )}
               </div>
             )}
@@ -474,20 +437,20 @@ export function QuizContent() {
         )}
 
         {isPaused && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="card max-w-md">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+            <div className="card w-full max-w-md">
               <div className="text-center">
-                <PauseIcon className="w-16 h-16 text-primary-500 mx-auto mb-4" />
-                <h2 className="text-2xl font-bold text-neutral-900 mb-2">Quiz Paused</h2>
-                <p className="text-neutral-600 mb-6">Progress in this session is kept until you leave.</p>
+                <PauseIcon className="mx-auto mb-4 h-16 w-16 text-action" aria-hidden="true" />
+                <h2 className="mb-2">Quiz Paused</h2>
+                <p className="mb-6 text-body text-text-muted">Progress in this session is kept until you leave.</p>
                 <div className="flex gap-3">
-                  <button onClick={() => router.push('/dashboard')} className="btn-secondary flex-1">
+                  <Button variant="secondary" className="flex-1" onClick={() => router.push('/dashboard')}>
                     Exit Quiz
-                  </button>
-                  <button onClick={() => setIsPaused(false)} className="btn-primary flex-1 flex items-center justify-center gap-2">
-                    <PlayIcon className="w-4 h-4" />
+                  </Button>
+                  <Button className="flex-1" onClick={() => setIsPaused(false)}>
+                    <PlayIcon className="h-4 w-4" aria-hidden="true" />
                     Resume
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -503,11 +466,8 @@ export default function QuizPage() {
     <Suspense
       fallback={
         <DashboardLayout>
-          <div className="flex items-center justify-center h-96">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-              <p className="text-neutral-600">Loading quiz...</p>
-            </div>
+          <div className="mx-auto w-full max-w-[720px]">
+            <QuizSkeleton />
           </div>
         </DashboardLayout>
       }
