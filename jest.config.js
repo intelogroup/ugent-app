@@ -34,6 +34,7 @@ const customJestConfig = {
     '<rootDir>/__tests__/lib/billing-service.test.ts',
     '<rootDir>/__tests__/api/billing-routes.test.ts',
     '<rootDir>/__tests__/lib/agent-error-logger.test.ts',
+    '<rootDir>/__tests__/flashhead/flashhead-lib.test.ts',
     // vitest-authored lifecycle/integration tests
     '<rootDir>/__tests__/lib/assumptions-',
     '<rootDir>/__tests__/lib/data-lifecycle.test.ts',
