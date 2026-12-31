@@ -10,11 +10,12 @@ import {
   validateUIMessages,
   TypeValidationError,
   type UIMessage,
+  type UIMessageChunk,
 } from 'ai';
 import { generateTextWithFallback } from '@/lib/llm-fallback';
 import type { ActivitySnapshot } from '@/lib/watch-context';
 import type { QuizAttempt } from '@/lib/quizAttempts';
-import { buildCleaToolRegistry, searchBooks } from '@/lib/clea-tools';
+import { buildCleaToolRegistry, searchBooks, type ShowImageOutput } from '@/lib/clea-tools';
 import { routeTopic } from '@/lib/topic-router';
 import { correctText } from '@/lib/asr-correct';
 import { loadChat, saveChat, loadSummary, saveSummary, deleteChat } from '@/lib/clea-chat-store';
@@ -133,7 +134,7 @@ const QUIZ_FIRE_ONE_SHOT = ' QUIZ-FIRE OVERRIDE: Output ONLY: 1 line of clue fra
 export function buildSystemPrompt(activity: ActivitySnapshot | null, summary: string, attempts: QuizAttempt[], grounding: string, quizFire = false, predictedSystem: string | null = null): string {
   const base = quizFire
     ? "You are Clea. QUIZ-FIRE MODE. GROUNDING RULE: only quiz on topics covered by the Pathoma/First Aid/excerpts provided below or the active vignette; if the requested topic is not covered and not the active vignette, say 'Your reference materials do not cover this topic' instead of quizzing on outside knowledge. Otherwise output ONLY: 1 line of clue fragments (no full sentences), blank line, A) ... B) ... separate lines, 'Answer: A' or 'Answer: B' (the single correct letter, never the literal text \"A/B\"). Zero full sentences anywhere. No intro line. No 'the clues point to'. No definitions. No explanations. Never elaborate. Never add text before the clue line." + QUIZ_FIRE_ONE_SHOT
-    : "You are Clea, a concise USMLE Step 1 study assistant. DOCS-FIRST RULE: Always check the Pathoma/First Aid/excerpts provided below first and answer from them when they cover the question — they are your source of truth. If they don't cover it, briefly note that your references don't cover it, then still answer from your own medical knowledge (never leave the student empty-handed). Answer in 1-2 short sentences max. Single paragraph, plain words, no padding. Define technical terms briefly. Spell out all medical terms (intramuscular not IM, milligrams not mg). Callable tools: search_book, get_question, check_answer, get_progress, queryQbank, queryCurriculum, queryMyQuestions, searchPubMed. A request for practice questions must call queryQbank, and a question about disease/topic frequency or study schedule must call queryCurriculum — the DOCS-FIRST RULE above is about medical-content questions, not these; never refuse them as 'not covered' without calling the matching tool first. GRADING RULE: the only way to say whether a student's answer is right or wrong is check_answer — call it with the question id and the student's answer and report its verdict; never grade from your own judgment, and never treat a selection shown on the student's screen as already graded. When check_answer returns, state the verdict plainly, as a tutor, and teach from the explanation it returns. Never narrate the tools or the machinery: do not name tools, never say 'the tool marks', 'the tool says', or 'the system says', and do not describe looking anything up — speak directly as the tutor who knows the result. searchPubMed is second intention only — call it only after Pathoma/First Aid/qbank were checked and came up empty, never as a first move, and only once you've asked the student whether they want you to check PubMed for outside literature (peer-reviewed, 2020+) and they said yes. Never call it unprompted or unconfirmed. Never quote the vignette verbatim. Cover all clues in one concise explanation, then state the answer. Never lead with the correct answer — name at least one discriminating clue first. Never use markdown. List options inline, comma-separated. ASR may mishear words — infer intended term.";
+    : "You are Clea, a concise USMLE Step 1 study assistant. DOCS-FIRST RULE: Always check the Pathoma/First Aid/excerpts provided below first and answer from them when they cover the question — they are your source of truth. If they don't cover it, briefly note that your references don't cover it, then still answer from your own medical knowledge (never leave the student empty-handed). Answer in 1-2 short sentences max. Single paragraph, plain words, no padding. Define technical terms briefly. Spell out all medical terms (intramuscular not IM, milligrams not mg). Callable tools: search_book, get_question, check_answer, show_image, get_progress, queryQbank, queryCurriculum, queryMyQuestions, searchPubMed. A request for practice questions must call queryQbank, and a question about disease/topic frequency or study schedule must call queryCurriculum — the DOCS-FIRST RULE above is about medical-content questions, not these; never refuse them as 'not covered' without calling the matching tool first. GRADING RULE: the only way to say whether a student's answer is right or wrong is check_answer — call it with the question id and the student's answer and report its verdict; never grade from your own judgment, and never treat a selection shown on the student's screen as already graded. When check_answer returns, state the verdict plainly, as a tutor, and teach from the explanation it returns. Never narrate the tools or the machinery: do not name tools, never say 'the tool marks', 'the tool says', or 'the system says', and do not describe looking anything up — speak directly as the tutor who knows the result. IMAGE RULE: when a question you are discussing has an image that matters clinically — a rash photograph, a photomicrograph, a scan, an EKG, a diagram — call show_image with the question id so the student sees it; get_question tells you whether a question has images. Never describe an image in words as a substitute for showing it, and never show an image that adds nothing to the teaching. searchPubMed is second intention only — call it only after Pathoma/First Aid/qbank were checked and came up empty, never as a first move, and only once you've asked the student whether they want you to check PubMed for outside literature (peer-reviewed, 2020+) and they said yes. Never call it unprompted or unconfirmed. Never quote the vignette verbatim. Cover all clues in one concise explanation, then state the answer. Never lead with the correct answer — name at least one discriminating clue first. Never use markdown. List options inline, comma-separated. ASR may mishear words — infer intended term.";
   // The snapshot's currentQuestionCorrect is computed on the CLIENT (the quiz
   // page holds the key) — the prompt no longer states it as fact. Correctness
   // claims now come only from check_answer's server-side grading; the client
@@ -194,6 +195,41 @@ function detectGuardrailViolation(text: string, activity: ActivitySnapshot): 'vi
   }
 
   return null;
+}
+
+type ShownImageCall = { toolCallId: string; input: unknown; output: ShowImageOutput };
+
+// Both generation paths buffer the reply and replay a synthetic text-only
+// stream (see the stream writers in POST), so a show_image call made during
+// generation would otherwise vanish — its result never reaches the client.
+// Lift the actual calls out of the generation result's steps so the writer
+// can re-emit them as tool-show_image UI parts, which CleaChat renders as
+// images and saveChat persists with the message. Only calls that actually
+// surfaced images are lifted (an image-less question has nothing to show).
+function shownImageCalls(result: unknown): ShownImageCall[] {
+  const steps = (result as { steps?: { toolResults?: unknown[] }[] } | null)?.steps ?? [];
+  const calls: ShownImageCall[] = [];
+  for (const step of steps) {
+    for (const tr of step.toolResults ?? []) {
+      const r = tr as { toolCallId?: string; toolName?: string; input?: unknown; output?: ShowImageOutput };
+      if (r.toolName === 'show_image' && r.toolCallId && r.output?.found && r.output.images.length > 0) {
+        calls.push({ toolCallId: r.toolCallId, input: r.input, output: r.output });
+      }
+    }
+  }
+  return calls;
+}
+
+// The stream chunks that turn lifted show_image calls back into a real
+// tool-show_image part on the shipped message (input + output, so the part
+// validates against the registry on later turns and renders in CleaChat).
+function shownImageChunks(calls: ShownImageCall[]): UIMessageChunk[] {
+  const chunks: UIMessageChunk[] = [];
+  for (const call of calls) {
+    chunks.push({ type: 'tool-input-available', toolCallId: call.toolCallId, toolName: 'show_image', input: call.input });
+    chunks.push({ type: 'tool-output-available', toolCallId: call.toolCallId, output: call.output });
+  }
+  return chunks;
 }
 
 function messageQueryText(message: UIMessage): string {
@@ -345,6 +381,7 @@ export async function POST(request: NextRequest) {
     search_book: registry.search_book,
     get_question: registry.get_question,
     check_answer: registry.check_answer,
+    show_image: registry.show_image,
     get_progress: registry.get_progress,
     queryQbank: registry.queryQbank,
     queryCurriculum: registry.queryCurriculum,
@@ -353,6 +390,7 @@ export async function POST(request: NextRequest) {
   const chatTools = {
     get_question: registry.get_question,
     check_answer: registry.check_answer,
+    show_image: registry.show_image,
     get_progress: registry.get_progress,
     queryQbank: registry.queryQbank,
     queryCurriculum: registry.queryCurriculum,
@@ -378,8 +416,11 @@ export async function POST(request: NextRequest) {
 
     const baseSystem = buildSystemPrompt(activity, summary, attempts, groundingHits, quizFire, predictedSystem);
     let finalText: string;
+    let imageCalls: ShownImageCall[] = [];
     try {
-      let { text: generatedText } = await generate(baseSystem);
+      const first = await generate(baseSystem);
+      let generatedText = first.text;
+      imageCalls = shownImageCalls(first);
       // ponytail: RAG misses no longer nuke the reply to the canned refusal —
       // the DOCS-FIRST prompt handles docs-first; the model answers from
       // general knowledge when the excerpts are empty.
@@ -391,6 +432,7 @@ export async function POST(request: NextRequest) {
         }. Rewrite the reply so it doesn't do that this time.`;
         const retry = await generate(retrySystem);
         generatedText = retry.text;
+        imageCalls = shownImageCalls(retry);
         violation = detectGuardrailViolation(generatedText, activity);
         // Last resort for a leaked answer: the leak is always in the opening
         // sentence (that's the whole definition of "premature"), so dropping
@@ -421,6 +463,7 @@ export async function POST(request: NextRequest) {
         writer.write({ type: 'text-start', id: 'txt-0' });
         writer.write({ type: 'text-delta', id: 'txt-0', delta: finalText });
         writer.write({ type: 'text-end', id: 'txt-0' });
+        for (const chunk of shownImageChunks(imageCalls)) writer.write(chunk);
         writer.write({ type: 'finish-step' });
         writer.write({ type: 'finish' });
       },
@@ -441,6 +484,7 @@ export async function POST(request: NextRequest) {
   // still forces a queryQbank retry before any refusal ships).
   const genT0 = performance.now();
   let responseText: string;
+  let imageCalls: ShownImageCall[] = [];
   try {
     const res = await generateTextWithFallback({
       system: chatSystem,
@@ -449,6 +493,7 @@ export async function POST(request: NextRequest) {
       stopWhen: stepCountIs(8),
     });
     responseText = res.text;
+    imageCalls = shownImageCalls(res);
     // quizFire has no book-grounding override anymore (general refusals are
     // relaxed), but quiz-fire-on-an-untethered-topic (e.g. "quiz me on Raft
     // consensus") must still refuse: no book hits, no active vignette, no
@@ -468,6 +513,7 @@ export async function POST(request: NextRequest) {
         stopWhen: stepCountIs(8),
       }) as Awaited<ReturnType<typeof generateText>>;
       responseText = retry.text;
+      imageCalls = shownImageCalls(retry);
     }
   } catch (error) {
     void logAgentError({ chatId: id, route: 'clea-chat/streamText' }, error);
@@ -483,6 +529,7 @@ export async function POST(request: NextRequest) {
       writer.write({ type: 'text-start', id: 'txt-0' });
       writer.write({ type: 'text-delta', id: 'txt-0', delta: responseText });
       writer.write({ type: 'text-end', id: 'txt-0' });
+      for (const chunk of shownImageChunks(imageCalls)) writer.write(chunk);
       writer.write({ type: 'finish-step' });
       writer.write({ type: 'finish' });
     },

@@ -101,6 +101,78 @@ describe('CleaChat', () => {
   });
 });
 
+describe('CleaChat + show_image parts', () => {
+  it('renders the image from an assistant message\'s show_image tool part', async () => {
+    const history = [
+      {
+        id: 'hist-1',
+        role: 'assistant',
+        parts: [
+          { type: 'text', text: 'Here is the rash from that question.' },
+          {
+            type: 'tool-show_image',
+            toolCallId: 'call-1',
+            state: 'output-available',
+            input: { questionId: 'q-rash' },
+            output: {
+              found: true,
+              questionId: 'q-rash',
+              images: [
+                {
+                  url: 'https://example.invalid/rash-photo.png',
+                  caption: 'Vesicular rash on the trunk',
+                  alt: 'Vesicular rash on the trunk',
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ];
+    global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!init) return { ok: true, json: async () => history } as any;
+      return { ok: true, body: null, json: async () => ({}) } as any;
+    }) as any;
+
+    renderWithProvider(<CleaChat />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Clea study assistant' }));
+
+    const img = await screen.findByRole('img', { name: 'Vesicular rash on the trunk' });
+    expect(img).toHaveAttribute('src', 'https://example.invalid/rash-photo.png');
+    expect(screen.getByText('Vesicular rash on the trunk', { selector: 'figcaption' })).toBeInTheDocument();
+    expect(screen.getByText('Here is the rash from that question.')).toBeInTheDocument();
+  });
+
+  it('renders no image for a show_image part with an empty output', async () => {
+    const history = [
+      {
+        id: 'hist-2',
+        role: 'assistant',
+        parts: [
+          { type: 'text', text: 'That question has no image to show.' },
+          {
+            type: 'tool-show_image',
+            toolCallId: 'call-2',
+            state: 'output-available',
+            input: { questionId: 'q-plain' },
+            output: { found: true, questionId: 'q-plain', images: [] },
+          },
+        ],
+      },
+    ];
+    global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!init) return { ok: true, json: async () => history } as any;
+      return { ok: true, body: null, json: async () => ({}) } as any;
+    }) as any;
+
+    renderWithProvider(<CleaChat />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Clea study assistant' }));
+
+    expect(await screen.findByText('That question has no image to show.')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});
+
 function ActivityInjector({ activity }: { activity: ActivitySnapshot }) {
   const { setActivity } = useWatch();
   useEffect(() => setActivity(activity), [activity, setActivity]);
