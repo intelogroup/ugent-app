@@ -3,18 +3,28 @@
 import { useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 import Avatar from '@/components/Avatar';
+import BillingTab from '@/components/BillingTab';
 import {
   UserIcon,
   BellIcon,
   ShieldCheckIcon,
-  Cog6ToothIcon
+  Cog6ToothIcon,
+  CreditCardIcon
 } from '@heroicons/react/24/outline';
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState('account');
+  // Checkout success returns to /settings?tab=billing — honor it in the
+  // initial tab.
+  const [activeTab, setActiveTab] = useState(() =>
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('tab') === 'billing'
+      ? 'billing'
+      : 'account',
+  );
 
   const tabs = [
     { id: 'account', name: 'Account', icon: UserIcon },
+    { id: 'billing', name: 'Billing', icon: CreditCardIcon },
     { id: 'notifications', name: 'Notifications', icon: BellIcon },
     { id: 'security', name: 'Security', icon: ShieldCheckIcon },
   ];
@@ -88,6 +98,8 @@ export default function SettingsPage() {
               </div>
             </>
           )}
+
+          {activeTab === 'billing' && <BillingTab />}
 
           {activeTab === 'notifications' && (
             <div className="card">

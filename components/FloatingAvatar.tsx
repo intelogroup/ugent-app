@@ -145,6 +145,18 @@ export default function FloatingAvatar() {
   // suppresses auto-reconnect so leaving the surface actually closes the socket.
   const wsTeardownRef = useRef(true);
 
+  // Avatar-minute metering (payments phase, Dec 2026). Taking the voice
+  // surface IS the avatar session start in today's Wav2Lip-era app: before
+  // the lip-sync socket opens, the server opens a metered session
+  // (POST /api/avatar-session). A 402 means the user is at their minute
+  // cap — the socket never opens, the cap message shows, and Clea keeps
+  // working in text/voice-only mode. Leaving the surface stops the session
+  // and accrues its wall-clock minutes.
+  const avatarSessionIdRef = useRef<string | null>(null);
+  const avatarSessionStateRef = useRef<'idle' | 'starting' | 'live' | 'blocked'>('idle');
+  const avatarSurfaceGenRef = useRef(0);
+  const [avatarCapMessage, setAvatarCapMessage] = useState<string | null>(null);
+
   const wsSend = (data: string | Uint8Array) => {
     const ws = persistentWsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(data as string | BufferSource);
@@ -213,6 +225,84 @@ export default function FloatingAvatar() {
     const ws = persistentWsRef.current;
     persistentWsRef.current = null;
     if (ws) { ws.onclose = null; ws.onerror = null; try { ws.close(); } catch { /* noop */ } }
+  };
+
+  // Metered avatar session start: ask the server before opening the
+  // lip-sync socket. 402 = at cap (stay blocked, show the message). Any
+  // other failure fails open — metering must not take the avatar down with
+  // it in this stopgap hosting shape; the cap itself is enforced by the
+  // server's 402, which is always honored.
+  const beginAvatarSession = async () => {
+    if (!ENABLE_LIPSYNC) {
+      wsTeardownRef.current = false;
+      ensureWs();
+      return;
+    }
+    if (avatarSessionStateRef.current === 'starting' || avatarSessionStateRef.current === 'live') return;
+    if (avatarSessionStateRef.current === 'blocked') return;
+    avatarSessionStateRef.current = 'starting';
+    const gen = avatarSurfaceGenRef.current;
+    let sessionId: string | null = null;
+    try {
+      const res = await fetch('/api/avatar-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start' }),
+      });
+      if (res.status === 402) {
+        const data = (await res.json().catch(() => null)) as { message?: string } | null;
+        if (gen === avatarSurfaceGenRef.current) {
+          avatarSessionStateRef.current = 'blocked';
+          setAvatarCapMessage(
+            data?.message ??
+              'You have used all of your live avatar minutes for now. Text-mode Clea and the quiz are still available.',
+          );
+        }
+        return; // lip-sync stays off; text + voice-only keep working
+      }
+      if (res.ok) {
+        const data = (await res.json().catch(() => null)) as { sessionId?: string } | null;
+        sessionId = data?.sessionId ?? null;
+      }
+    } catch { /* fail open — see note above */ }
+    if (gen !== avatarSurfaceGenRef.current) {
+      // The surface changed while the start was in flight — close the
+      // just-opened session instead of leaking it, and stay torn down.
+      if (sessionId) {
+        fetch('/api/avatar-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'stop', sessionId }),
+          keepalive: true,
+        }).catch(() => {});
+      }
+      avatarSessionStateRef.current = 'idle';
+      return;
+    }
+    avatarSessionIdRef.current = sessionId;
+    avatarSessionStateRef.current = 'live';
+    setAvatarCapMessage(null);
+    wsTeardownRef.current = false;
+    ensureWs();
+  };
+
+  const stopAvatarSession = () => {
+    avatarSurfaceGenRef.current++;
+    const id = avatarSessionIdRef.current;
+    avatarSessionIdRef.current = null;
+    // Reset to idle (including from 'blocked') so the next surface-take
+    // re-checks with the server — the server is the source of truth, and a
+    // user who just upgraded must not stay blocked by a stale client flag.
+    // (The cap banner needs no clearing here: it lives in the expanded
+    // widget, which collapses when the surface leaves.)
+    avatarSessionStateRef.current = 'idle';
+    if (!id) return;
+    fetch('/api/avatar-session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'stop', sessionId: id }),
+      keepalive: true,
+    }).catch(() => {});
   };
 
   // Called at the top of every speak() too (cancels a stray previous clip),
@@ -837,22 +927,25 @@ export default function FloatingAvatar() {
 
   useEffect(() => {
     if (voiceSurface === 'avatar') {
-      // Open the persistent Wav2Lip socket the moment the avatar takes the
-      // voice surface so it's warm before the first reply. No explicit /health
-      // gate — a not-yet-ready server 1011s the WS and the backoff reconnect
-      // reconnects once it's up.
-      wsTeardownRef.current = false;
-      ensureWs();
+      // Metered session first: the lip-sync socket opens only after the
+      // server opens an avatar session (or fails open on a non-cap error).
+      // At the minute cap the server 402s and the socket never opens.
+      // (set-state-in-effect: beginAvatarSession only sets state after an
+      // awaited fetch — the rule cannot see across the async boundary.)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void beginAvatarSession();
     } else {
       if (prefetchTimerRef.current) clearTimeout(prefetchTimerRef.current);
       cancelFillerTimer();
       interruptSpeech();
+      stopAvatarSession();
       teardownWs();
     }
     return () => {
       if (prefetchTimerRef.current) clearTimeout(prefetchTimerRef.current);
       cancelFillerTimer();
       interruptSpeech();
+      stopAvatarSession();
       teardownWs();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1099,6 +1192,14 @@ export default function FloatingAvatar() {
       {(loading || latencyMs !== null) && (
         <div className="absolute -bottom-6 left-0 w-full text-center text-xs font-medium text-neutral-700">
           {loading ? 'syncing...' : latencyMs === -1 ? 'failed (server down?)' : `${latencyMs!.toFixed(0)}ms`}
+        </div>
+      )}
+      {avatarCapMessage && (
+        <div
+          role="alert"
+          className="absolute -bottom-6 left-1/2 w-64 -translate-x-1/2 rounded-lg bg-neutral-900 px-3 py-2 text-center text-xs font-medium text-white shadow-xl"
+        >
+          {avatarCapMessage}
         </div>
       )}
     </div>

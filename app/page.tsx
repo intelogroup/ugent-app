@@ -50,6 +50,7 @@ export default function Home() {
         <nav className={styles.nav} aria-label="Landing page navigation">
           <a href="#platform">Platform</a>
           <a href="#clea">Clea AI</a>
+          <Link href="/pricing">Pricing</Link>
         </nav>
 
         <div className={styles.headerActions}>
@@ -195,6 +196,7 @@ export default function Home() {
               <strong>Product</strong>
               <a href="#platform">Platform</a>
               <a href="#clea">Clea AI</a>
+              <Link href="/pricing">Pricing</Link>
               <Link href="/curriculum">Curriculum</Link>
             </div>
             <div>
