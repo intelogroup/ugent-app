@@ -30,6 +30,9 @@ const customJestConfig = {
     '<rootDir>/__tests__/lib/clea-tools.test.ts',
     '<rootDir>/__tests__/lib/clea-grading.test.ts',
     '<rootDir>/__tests__/lib/clea-show-image.test.ts',
+    '<rootDir>/__tests__/lib/billing-entitlement.test.ts',
+    '<rootDir>/__tests__/lib/billing-service.test.ts',
+    '<rootDir>/__tests__/api/billing-routes.test.ts',
     '<rootDir>/__tests__/lib/agent-error-logger.test.ts',
     // vitest-authored lifecycle/integration tests
     '<rootDir>/__tests__/lib/assumptions-',
