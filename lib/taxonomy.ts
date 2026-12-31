@@ -1,4 +1,4 @@
-import { SYSTEM_NORMALIZE } from './curriculum/disease-reference';
+import { SYSTEM_NORMALIZE } from './curriculum/system-vocab';
 
 /**
  * Read-layer taxonomy canonicalization for the question bank's subject and

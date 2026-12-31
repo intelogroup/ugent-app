@@ -3,50 +3,31 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardLayout from '@/components/DashboardLayout';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartSkeleton, RowsSkeleton, StatBlock, StatSkeleton } from '@/components/ui';
+import { RankedBarList } from '@/components/dashboard/RankedBarList';
 import { getQuizAttempts, QuizAttempt } from '@/lib/quizAttempts';
-
-function buildTrend(attempts: QuizAttempt[]) {
-  return attempts.map((attempt, index) => ({
-    label: `T${index + 1}`,
-    score: attempt.total > 0 ? Math.round((attempt.correct / attempt.total) * 100) : 0,
-  }));
-}
-
-function buildSubjectBreakdown(attempts: QuizAttempt[]) {
-  const bySubject = new Map<string, { correct: number; total: number; tests: number }>();
-  for (const attempt of attempts) {
-    const key = attempt.subject || attempt.system || 'Mixed';
-    const entry = bySubject.get(key) || { correct: 0, total: 0, tests: 0 };
-    entry.correct += attempt.correct;
-    entry.total += attempt.total;
-    entry.tests += 1;
-    bySubject.set(key, entry);
-  }
-
-  return Array.from(bySubject.entries())
-    .map(([topic, values]) => ({
-      topic,
-      tests: values.tests,
-      total: values.total,
-      accuracy: values.total > 0 ? Math.round((values.correct / values.total) * 100) : 0,
-    }))
-    .sort((a, b) => b.total - a.total);
-}
+import { buildCoverageRows, buildTrendPoints } from '@/lib/performance';
 
 export default function Analytics() {
-  const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
+  // null = still loading; skeletons render until the history lands.
+  const [attempts, setAttempts] = useState<QuizAttempt[] | null>(null);
 
   useEffect(() => {
     getQuizAttempts().then(setAttempts);
   }, []);
 
-  const totalQuestions = attempts.reduce((sum, attempt) => sum + attempt.total, 0);
-  const totalCorrect = attempts.reduce((sum, attempt) => sum + attempt.correct, 0);
+  const loaded = attempts ?? [];
+  const totalQuestions = loaded.reduce((sum, attempt) => sum + attempt.total, 0);
+  const totalCorrect = loaded.reduce((sum, attempt) => sum + attempt.correct, 0);
   const averageScore = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
-  const totalTimeMinutes = Math.round(attempts.reduce((sum, attempt) => sum + attempt.timeSpentSeconds, 0) / 60);
-  const trend = buildTrend(attempts);
-  const subjectBreakdown = buildSubjectBreakdown(attempts);
+  const totalTimeMinutes = Math.round(loaded.reduce((sum, attempt) => sum + attempt.timeSpentSeconds, 0) / 60);
+  // Chronological (oldest → newest) with real dates — lib/performance.
+  // The previous builder plotted the newest-first array as-is, so the
+  // line ran backwards in time and this delta's sign was inverted.
+  const trend = buildTrendPoints(loaded);
+  const coverage = buildCoverageRows(loaded);
+  const trendDelta = trend.length > 1 ? trend[trend.length - 1].score - trend[0].score : null;
 
   return (
     <DashboardLayout>
@@ -60,86 +41,115 @@ export default function Analytics() {
           <Link href="/create-test" className="btn-primary whitespace-nowrap">New test</Link>
         </header>
 
-        <section className="glass-panel mb-5 grid grid-cols-3 overflow-hidden rounded-[22px]">
-          <div className="px-3 py-4 sm:px-5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-400">Questions</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">{totalQuestions.toLocaleString()}</p>
-            <p className="mt-0.5 text-xs text-neutral-500">across {attempts.length} {attempts.length === 1 ? 'test' : 'tests'}</p>
-          </div>
-          <div className="border-l border-white/80 px-3 py-4 sm:px-5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-400">Accuracy</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-[#11224E]">{averageScore}%</p>
-            <p className="mt-0.5 text-xs text-neutral-500">{totalCorrect.toLocaleString()} correct</p>
-          </div>
-          <div className="border-l border-white/80 px-3 py-4 sm:px-5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-400">Study time</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">{totalTimeMinutes}<span className="ml-1 text-sm font-semibold text-neutral-400">min</span></p>
-            <p className="mt-0.5 text-xs text-neutral-500">recorded in tests</p>
-          </div>
-        </section>
-
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
-          <section className="glass-panel rounded-[22px] p-5">
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-base font-semibold tracking-tight text-neutral-900">Score trend</h2>
-                <p className="mt-0.5 text-xs text-neutral-500">Accuracy across completed tests</p>
-              </div>
-              {trend.length > 1 && (
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${trend[trend.length - 1].score >= trend[0].score ? 'bg-emerald-50/80 text-emerald-700' : 'bg-amber-50/80 text-amber-700'}`}>
-                  {trend[trend.length - 1].score - trend[0].score >= 0 ? '+' : ''}{trend[trend.length - 1].score - trend[0].score} pts
-                </span>
-              )}
+        {attempts === null ? (
+          <>
+            <section aria-label="Loading summary" className="mb-5 grid gap-4 sm:grid-cols-3">
+              <StatSkeleton />
+              <StatSkeleton />
+              <StatSkeleton />
+            </section>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+              <ChartSkeleton />
+              <RowsSkeleton rows={5} />
             </div>
+          </>
+        ) : (
+          <>
+            <section aria-label="Summary" className="mb-5 grid gap-4 sm:grid-cols-3">
+              <StatBlock
+                label="Questions"
+                value={totalQuestions.toLocaleString()}
+                delta={<span className="text-text-muted">across {loaded.length} {loaded.length === 1 ? 'test' : 'tests'}</span>}
+              />
+              <StatBlock
+                label="Accuracy"
+                value={`${averageScore}%`}
+                delta={<span className="text-text-muted">{totalCorrect.toLocaleString()} correct</span>}
+              />
+              <StatBlock
+                label="Study time"
+                value={
+                  <>
+                    {totalTimeMinutes}
+                    <span className="ml-1 text-base font-medium text-text-subtle">min</span>
+                  </>
+                }
+                delta={<span className="text-text-muted">Recorded in tests</span>}
+              />
+            </section>
 
-            {trend.length === 0 ? (
-              <div className="glass-quiet flex h-64 flex-col items-center justify-center rounded-2xl px-5 text-center">
-                <p className="text-sm font-semibold text-neutral-800">Your trend starts with one test</p>
-                <p className="mb-5 mt-1 max-w-sm text-xs leading-5 text-neutral-500">Complete a question set to create your baseline.</p>
-                <Link href="/create-test" className="btn-secondary">Build a test</Link>
-              </div>
-            ) : (
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trend} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
-                    <CartesianGrid stroke="rgba(166,166,166,0.18)" vertical={false} />
-                    <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#9A9893', fontSize: 11 }} />
-                    <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: '#9A9893', fontSize: 11 }} />
-                    <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid rgba(255,255,255,.8)', background: 'rgba(255,255,255,.88)', boxShadow: '0 12px 30px rgba(28,28,28,.10)', fontSize: 12 }} formatter={(value) => [`${value}%`, 'Score']} />
-                    <Line type="monotone" dataKey="score" stroke="#11224E" strokeWidth={2.5} dot={{ r: 3, fill: '#11224E', strokeWidth: 0 }} activeDot={{ r: 5, fill: '#11224E', stroke: '#fff', strokeWidth: 2 }} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </section>
-
-          <section className="glass-panel overflow-hidden rounded-[22px]">
-            <div className="border-b border-white/80 px-5 py-4">
-              <h2 className="text-base font-semibold tracking-tight text-neutral-900">Coverage</h2>
-              <p className="mt-0.5 text-xs text-neutral-500">Accuracy by selected focus</p>
-            </div>
-            {subjectBreakdown.length === 0 ? (
-              <div className="px-5 py-16 text-center text-xs leading-5 text-neutral-500">Subject-level results will appear after your first test.</div>
-            ) : (
-              <div className="divide-y divide-white/80">
-                {subjectBreakdown.map((item) => (
-                  <div key={item.topic} className="px-5 py-3.5">
-                    <div className="mb-2 flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-neutral-800">{item.topic}</p>
-                        <p className="mt-0.5 text-[11px] text-neutral-400">{item.total} questions · {item.tests} {item.tests === 1 ? 'test' : 'tests'}</p>
-                      </div>
-                      <span className="text-sm font-bold text-neutral-900">{item.accuracy}%</span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-neutral-200/70">
-                      <div className="h-full rounded-full bg-[#11224E]" style={{ width: `${item.accuracy}%` }} />
-                    </div>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+              <section className="card">
+                <div className="mb-5 flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-base font-semibold tracking-tight text-neutral-900">Score trend</h2>
+                    <p className="mt-0.5 text-xs text-neutral-500">Accuracy across completed tests</p>
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+                  {trendDelta !== null && (
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${trendDelta >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                      {trendDelta >= 0 ? '+' : ''}{trendDelta} pts
+                    </span>
+                  )}
+                </div>
+
+                {trend.length === 0 ? (
+                  <div className="flex h-64 flex-col items-center justify-center rounded-2xl bg-neutral-100 px-5 text-center">
+                    <p className="text-sm font-semibold text-neutral-800">Your trend starts with one test</p>
+                    <p className="mb-5 mt-1 max-w-sm text-xs leading-5 text-neutral-500">Complete a question set to create your baseline.</p>
+                    <Link href="/create-test" className="btn-secondary">Build a test</Link>
+                  </div>
+                ) : (
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={trend} margin={{ top: 16, right: 16, bottom: 0, left: -24 }}>
+                        <CartesianGrid stroke="#E7E5E1" vertical={false} />
+                        <XAxis dataKey="dateLabel" axisLine={false} tickLine={false} tick={{ fill: '#9A9893', fontSize: 11 }} interval="preserveStartEnd" />
+                        <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fill: '#9A9893', fontSize: 11 }} />
+                        <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #E7E5E1', background: '#FFFFFF', boxShadow: '0 12px 30px rgba(28,28,28,.10)', fontSize: 12 }} formatter={(value) => [`${value}%`, 'Accuracy']} />
+                        <Line type="monotone" dataKey="score" stroke="#0080FB" strokeWidth={2.5} dot={{ r: 3, fill: '#0080FB', strokeWidth: 0 }} activeDot={{ r: 5, fill: '#0080FB', stroke: '#fff', strokeWidth: 2 }}>
+                          {/* Direct label: the last value sits on the line
+                              itself (study §6) — no legend to look up. */}
+                          <LabelList
+                            dataKey="score"
+                            content={(props: any) => {
+                              if (props.index !== trend.length - 1) return null;
+                              return (
+                                <text x={props.x} y={props.y - 10} textAnchor="middle" fontSize={12} fontWeight={600} fill="#11224E">
+                                  {`${props.value}%`}
+                                </text>
+                              );
+                            }}
+                          />
+                        </Line>
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </section>
+
+              <section className="card">
+                <div>
+                  <h2 className="text-base font-semibold tracking-tight text-neutral-900">Coverage</h2>
+                  <p className="mt-0.5 text-xs text-neutral-500">Accuracy by focus, strongest to weakest</p>
+                </div>
+                {coverage.length === 0 ? (
+                  <div className="py-16 text-center text-xs leading-5 text-neutral-500">Subject-level results will appear after your first test.</div>
+                ) : (
+                  <div className="mt-2">
+                    <RankedBarList
+                      rows={coverage.map((item) => ({
+                        name: item.name,
+                        detail: `${item.total} questions · ${item.tests} ${item.tests === 1 ? 'test' : 'tests'}`,
+                        accuracy: item.accuracy,
+                        tone: item.weakest ? ('warning' as const) : ('action' as const),
+                      }))}
+                    />
+                  </div>
+                )}
+              </section>
+            </div>
+          </>
+        )}
       </div>
     </DashboardLayout>
   );
