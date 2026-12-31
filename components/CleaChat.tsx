@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import {
   BoltIcon,
   ChatBubbleOvalLeftEllipsisIcon,
@@ -28,6 +29,22 @@ type CleaMode = 'closed' | 'chat' | 'live';
 const GROUNDING_TOOLS = ['searchPathoma', 'searchFirstAid', 'queryQbank'];
 
 type ToolPart = { type: string; toolName?: string; output?: { hits?: unknown[]; matched?: number } };
+
+// A show_image tool part whose output the chat renders as actual images.
+// The route re-emits Clea's show_image calls as tool parts on the shipped
+// message (the generation itself is buffered server-side), and saveChat
+// persists them, so history shows the same images on reload.
+type ShownImagePart = {
+  type: string;
+  state?: string;
+  output?: { images?: { url: string; caption?: string; alt: string }[] };
+};
+
+function shownImagesOf(message: { parts: unknown[] }): { url: string; caption?: string; alt: string }[] {
+  return (message.parts as ShownImagePart[])
+    .filter((part) => part.type === 'tool-show_image' && part.state === 'output-available')
+    .flatMap((part) => part.output?.images ?? []);
+}
 
 // null = no grounding tool ran at all (e.g. small talk), so no badge.
 // false = searches ran and every one came back empty — the model fell back
@@ -373,6 +390,7 @@ export default function CleaChat() {
               const msgKey = message.id || String(index);
               const justCopied = copiedId === msgKey;
               const isPlaying = ttsId === msgKey;
+              const shownImages = shownImagesOf(message);
               return (
                 <div key={msgKey} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
@@ -391,6 +409,27 @@ export default function CleaChat() {
                           <span key={index}>{stripMarkdown((part as { text: string }).text)}</span>
                         ))}
                     </p>
+                    {shownImages.map((img, i) => (
+                      <figure key={i} className="mt-2 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
+                        {/* unoptimized + width/height 0: img.url is a dynamic remote
+                            URL with unknown dimensions and no remotePatterns in
+                            next.config — same pattern as the quiz page's images,
+                            height capped for the chat bubble. */}
+                        <Image
+                          src={img.url}
+                          alt={img.alt}
+                          width={0}
+                          height={0}
+                          sizes="100vw"
+                          unoptimized
+                          style={{ width: '100%', height: 'auto' }}
+                          className="max-h-64 object-contain"
+                        />
+                        {img.caption && (
+                          <figcaption className="border-t border-neutral-200 px-2 py-1.5 text-xs text-neutral-500">{img.caption}</figcaption>
+                        )}
+                      </figure>
+                    ))}
                     <div className={`mt-1.5 flex items-center gap-1 ${isUser ? 'justify-end' : 'justify-start'}`}>
                       {/* Only the icons fade — a badge inside the dimmed group
                           inherits its opacity and is unreadable at rest. */}

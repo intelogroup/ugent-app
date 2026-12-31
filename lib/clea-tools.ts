@@ -659,6 +659,64 @@ export const checkAnswer = tool({
   },
 });
 
+// --- show_image (ruled tool) ---
+// Surfaces a question's OWN bank images into the chat. The only input is a
+// question id (+ optional image index): the images come from that row's
+// `images` column via the data layer, so the tool can never fetch an
+// arbitrary URL or another question's images. The payload carries image
+// references only — no key material (no correctAnswer / isCorrect, no
+// explanation), same discipline as get_question / check_answer. The chat
+// route lifts this result out of the generation and re-emits it as a
+// tool-show_image UI part; components/CleaChat.tsx renders the images from
+// that part.
+
+export type ShownImage = { url: string; caption?: string; type?: string; alt: string };
+
+export type ShowImageOutput =
+  | { found: false }
+  | { found: true; questionId: string; images: ShownImage[]; note?: string };
+
+function imageAlt(
+  q: { subject: string },
+  img: { caption?: string; type?: string },
+  position: number,
+): string {
+  if (img.caption) return img.caption;
+  return `${q.subject} question ${img.type ? `${img.type} ` : ''}image ${position + 1}`;
+}
+
+export const showImage = tool({
+  description:
+    'Show the student an image that belongs to a practice question — a rash photograph, photomicrograph, scan, EKG, or diagram — so it appears in the chat. Call it when the question you are discussing has an image that matters clinically (get_question shows whether a question has images). Only that question\'s own images can ever be shown; there is no way to fetch an arbitrary image.',
+  inputSchema: z.object({
+    questionId: z.string().describe('The question id whose image(s) to show'),
+    index: z.number().int().min(0).optional().describe('Show only the image at this position (0-based). Omit to show all of the question\'s images.'),
+  }),
+  execute: async ({ questionId, index }): Promise<ShowImageOutput> => {
+    const q = await getQuestionById(questionId);
+    if (!q) return { found: false };
+    const all = q.images ?? [];
+    if (all.length === 0) {
+      return { found: true, questionId, images: [], note: 'This question has no images.' };
+    }
+    if (index !== undefined && !all[index]) {
+      return { found: true, questionId, images: [], note: `This question has ${all.length} image(s); there is no image at index ${index}.` };
+    }
+    const start = index ?? 0;
+    const picked = index === undefined ? all : [all[index]];
+    return {
+      found: true,
+      questionId,
+      images: picked.map((img, i) => ({
+        url: img.url,
+        ...(img.caption ? { caption: img.caption } : {}),
+        ...(img.type ? { type: img.type } : {}),
+        alt: imageAlt(q, img, start + i),
+      })),
+    };
+  },
+});
+
 // Factory instead of a shared tool instance: attempts must come from the
 // current request's own user, not a module-level cache — a single mutable
 // cache shared across concurrent requests would leak one student's stats
@@ -799,8 +857,8 @@ export const queryCurriculum = tool({
 // --- Consolidated tool registry (Jim's Dec 30 ruling: one registry, ruled
 // names) ---
 // Canonical model-facing names: search_book, get_question, check_answer,
-// get_progress — plus the pre-existing tools that were already well-named
-// (queryQbank, queryCurriculum, queryMyQuestions, searchPubMed). The legacy
+// show_image, get_progress — plus the pre-existing tools that were already
+// well-named (queryQbank, queryCurriculum, queryMyQuestions, searchPubMed). The legacy
 // names (searchPathoma, searchFirstAid, queryMyAttempts,
 // queryCurriculumProgress) remain in the registry as aliases to the SAME
 // underlying tools/runners: existing callers and tests keep working, and
@@ -818,6 +876,7 @@ export function buildCleaToolRegistry(opts: {
     search_book: searchBook,
     get_question: getQuestion,
     check_answer: checkAnswer,
+    show_image: showImage,
     get_progress: makeGetProgress(opts.attempts, opts.completedBlockIds),
     queryQbank: makeQueryQbank(opts.predictedSystem),
     queryCurriculum,
