@@ -8,6 +8,7 @@
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
 export { Figure, type FigureProps } from './Figure';
 export { StatBlock, type StatBlockProps } from './StatBlock';
+export { Sparkline, type SparklineProps } from './Sparkline';
 export { Row, type RowProps } from './Row';
 export { Chip, type ChipProps, type ChipTone } from './Chip';
 export { Tabs, type TabsProps, type TabItem } from './Tabs';

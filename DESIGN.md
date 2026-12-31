@@ -81,6 +81,10 @@ CSS classes (globals.css) and the React primitives in `components/ui/` share one
 | `Row` | List/table row: identity left, value + chip right, hairline divider |
 | `Tabs` / `Toggle` / `Chip` | Accent-underline tabs; iOS-measure switch; value/status chips |
 | `*Skeleton` | Loading shapes that mirror the content they replace (stat, rows, chart, quiz) |
+| `Sparkline` | Word-sized trend for the StatBlock sparkline slot; fixed 0–100 domain (percents are never rescaled), last point dotted |
+| `RankedBarList` (`components/dashboard/`) | Ranked accuracy bars for Current focus + Analytics coverage; labels never truncate; bar color encodes one tone (action / warning) |
+
+Dashboard and Analytics share their presentation math in `lib/performance.ts` (chronological trend with real dates, canonical-label grouping, the accuracy hero) so the two pages cannot present the same history two ways. The dashboard hero stat is the accuracy trend (Ruling 6): overall accuracy numeral + recent-test sparkline + delta vs earlier history.
 
 ## Clea orb
 
