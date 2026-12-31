@@ -1,7 +1,7 @@
 // Used by the streaming avatar path — the browser plays this audio directly
-// while opening its own WebSocket straight to the Wav2Lip warm server for
-// video frames, so the two happen in parallel instead of the sequential
-// TTS-then-lipsync-then-mux of /api/lipsync-tts.
+// while the FlashHead worker (services/flashhead) renders the face from the
+// same WAV bytes over its WebSocket, so voice and face happen in parallel,
+// sentence by sentence, instead of a sequential whole-reply clip flow.
 //
 // Tries local Kokoro (scripts/local-kokoro-server.py, :8767) first — better
 // voice quality, synthesized one sentence at a time so first audio costs one
@@ -9,11 +9,12 @@
 // but more robotic) if Kokoro is down, then ElevenLabs if both are down.
 //
 // Every path this route returns is WAV / 16-bit PCM, never mp3: the browser
-// forwards these bytes straight to Wav2Lip's /lipsync-stream, which wants raw
-// int16 PCM. Local servers emit WAV via ffmpeg; ElevenLabs is asked for
-// pcm_24000 and given a streaming WAV header here. The mp3 branch below is a
-// fallback only for accounts whose tier silently downgrades pcm to mpeg —
-// that path costs a client-side decodeAudioData before lipsync can start.
+// forwards these bytes to the FlashHead worker, which decodes WAV. Local
+// servers emit WAV via ffmpeg; ElevenLabs is asked for pcm_24000 and given a
+// streaming WAV header here. The mp3 branch below is a fallback only for
+// accounts whose tier silently downgrades pcm to mpeg — the client decodes
+// and re-encodes it to WAV before the worker ever sees it
+// (lib/flashhead/wav.ts).
 const LOCAL_PIPER_URL = process.env.LOCAL_PIPER_URL || 'http://localhost:8768/tts';
 const LOCAL_KOKORO_URL = process.env.LOCAL_KOKORO_URL || 'http://localhost:8767/tts';
 

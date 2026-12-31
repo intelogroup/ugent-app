@@ -21,10 +21,13 @@ export const dynamic = 'force-dynamic';
  * POST { action: 'stop', sessionId } — closes the session and accrues its
  * wall-clock minutes. Idempotent.
  *
- * Today the avatar is the Wav2Lip-era FloatingAvatar: it takes the voice
- * surface client-side and opens its lip-sync socket from the browser, so
- * this route is the server-side start/stop the component calls when it
- * takes/leaves the voice surface (see components/FloatingAvatar.tsx).
+ * The avatar is FloatingAvatar backed by the FlashHead serving layer
+ * (services/flashhead): the component takes the voice surface client-side,
+ * calls start here, then allocates a face stream at the pod gateway with
+ * the returned sessionId as the meter binding. Stop fires when it leaves
+ * the surface — and the component also stops the session the moment its
+ * face socket drops, so a dead connection never accrues orphan minutes
+ * (see components/FloatingAvatar.tsx).
  */
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
