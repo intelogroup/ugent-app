@@ -8,6 +8,7 @@ import { useWhisperMic } from '@/lib/use-whisper-mic';
 import { correctText, stripTranscriptNoise } from '@/lib/asr-correct';
 import { logAsrTurn, getAsrLog, getAsrCorrections } from '@/lib/asr-log';
 import { getQuizAttempts } from '@/lib/quizAttempts';
+import { CLEA_GREETING } from '@/lib/clea-copy';
 
 const CHAT_ID_KEY = 'clea-chat-id';
 
@@ -17,7 +18,7 @@ const WELCOME_MESSAGE: UIMessage = {
   parts: [
     {
       type: 'text',
-      text: "Hi, I'm Clea, your Ugent study assistant. My full tutoring abilities are coming soon. You can try the chat interface now.",
+      text: CLEA_GREETING,
     },
   ],
 };

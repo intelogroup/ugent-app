@@ -26,6 +26,7 @@ const customJestConfig = {
     // ai-sdk ESM fails to load under Jest (Node 24 CJS interop) — 0 tests run.
     // Pass under vitest; run via `npm run test:ai`.
     '<rootDir>/__tests__/components/CleaChat.test.tsx',
+    '<rootDir>/__tests__/components/CleaPage.test.tsx',
     '<rootDir>/__tests__/lib/clea-agent-context.test.tsx',
     '<rootDir>/__tests__/lib/clea-tools.test.ts',
     '<rootDir>/__tests__/lib/clea-grading.test.ts',
