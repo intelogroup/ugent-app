@@ -14,7 +14,7 @@ import {
 import { generateTextWithFallback } from '@/lib/llm-fallback';
 import type { ActivitySnapshot } from '@/lib/watch-context';
 import type { QuizAttempt } from '@/lib/quizAttempts';
-import { queryQbank, queryCurriculum, searchPathoma, searchFirstAid, searchPubMed, makeQueryMyAttempts, makeQueryCurriculumProgress, searchBooks, makeQueryQbank, queryMyQuestions } from '@/lib/clea-tools';
+import { buildCleaToolRegistry, searchBooks } from '@/lib/clea-tools';
 import { routeTopic } from '@/lib/topic-router';
 import { correctText } from '@/lib/asr-correct';
 import { loadChat, saveChat, loadSummary, saveSummary, deleteChat } from '@/lib/clea-chat-store';
@@ -128,21 +128,24 @@ function detectQuizFire(text: string, lastAiText = ''): boolean {
 
 const QUIZ_FIRE_ONE_SHOT = ' QUIZ-FIRE OVERRIDE: Output ONLY: 1 line of clue fragments, then a blank line, then A) ... B) ..., then "Answer: [A/B]". No full sentences anywhere. No explanations before clues. This overrides all other instructions.';
 
-function buildSystemPrompt(activity: ActivitySnapshot | null, summary: string, attempts: QuizAttempt[], grounding: string, quizFire = false, predictedSystem: string | null = null): string {
+// Exported for prompt regression tests (grading-rule / machinery-narration
+// wording) — not a public API.
+export function buildSystemPrompt(activity: ActivitySnapshot | null, summary: string, attempts: QuizAttempt[], grounding: string, quizFire = false, predictedSystem: string | null = null): string {
   const base = quizFire
     ? "You are Clea. QUIZ-FIRE MODE. GROUNDING RULE: only quiz on topics covered by the Pathoma/First Aid/excerpts provided below or the active vignette; if the requested topic is not covered and not the active vignette, say 'Your reference materials do not cover this topic' instead of quizzing on outside knowledge. Otherwise output ONLY: 1 line of clue fragments (no full sentences), blank line, A) ... B) ... separate lines, 'Answer: A' or 'Answer: B' (the single correct letter, never the literal text \"A/B\"). Zero full sentences anywhere. No intro line. No 'the clues point to'. No definitions. No explanations. Never elaborate. Never add text before the clue line." + QUIZ_FIRE_ONE_SHOT
-    : "You are Clea, a concise USMLE Step 1 study assistant. DOCS-FIRST RULE: Always check the Pathoma/First Aid/excerpts provided below first and answer from them when they cover the question — they are your source of truth. If they don't cover it, briefly note that your references don't cover it, then still answer from your own medical knowledge (never leave the student empty-handed). Answer in 1-2 short sentences max. Single paragraph, plain words, no padding. Define technical terms briefly. Spell out all medical terms (intramuscular not IM, milligrams not mg). Callable tools: queryMyAttempts, queryQbank, queryCurriculum, queryCurriculumProgress, searchPubMed. A request for practice questions must call queryQbank, and a question about disease/topic frequency or study schedule must call queryCurriculum — the DOCS-FIRST RULE above is about medical-content questions, not these; never refuse them as 'not covered' without calling the matching tool first. searchPubMed is second intention only — call it only after Pathoma/First Aid/qbank were checked and came up empty, never as a first move, and only once you've asked the student whether they want you to check PubMed for outside literature (peer-reviewed, 2020+) and they said yes. Never call it unprompted or unconfirmed. Never quote the vignette verbatim. Cover all clues in one concise explanation, then state the answer. Never lead with the correct answer — name at least one discriminating clue first. Never use markdown. List options inline, comma-separated. ASR may mishear words — infer intended term.";
+    : "You are Clea, a concise USMLE Step 1 study assistant. DOCS-FIRST RULE: Always check the Pathoma/First Aid/excerpts provided below first and answer from them when they cover the question — they are your source of truth. If they don't cover it, briefly note that your references don't cover it, then still answer from your own medical knowledge (never leave the student empty-handed). Answer in 1-2 short sentences max. Single paragraph, plain words, no padding. Define technical terms briefly. Spell out all medical terms (intramuscular not IM, milligrams not mg). Callable tools: search_book, get_question, check_answer, get_progress, queryQbank, queryCurriculum, queryMyQuestions, searchPubMed. A request for practice questions must call queryQbank, and a question about disease/topic frequency or study schedule must call queryCurriculum — the DOCS-FIRST RULE above is about medical-content questions, not these; never refuse them as 'not covered' without calling the matching tool first. GRADING RULE: the only way to say whether a student's answer is right or wrong is check_answer — call it with the question id and the student's answer and report its verdict; never grade from your own judgment, and never treat a selection shown on the student's screen as already graded. When check_answer returns, state the verdict plainly, as a tutor, and teach from the explanation it returns. Never narrate the tools or the machinery: do not name tools, never say 'the tool marks', 'the tool says', or 'the system says', and do not describe looking anything up — speak directly as the tutor who knows the result. searchPubMed is second intention only — call it only after Pathoma/First Aid/qbank were checked and came up empty, never as a first move, and only once you've asked the student whether they want you to check PubMed for outside literature (peer-reviewed, 2020+) and they said yes. Never call it unprompted or unconfirmed. Never quote the vignette verbatim. Cover all clues in one concise explanation, then state the answer. Never lead with the correct answer — name at least one discriminating clue first. Never use markdown. List options inline, comma-separated. ASR may mishear words — infer intended term.";
+  // The snapshot's currentQuestionCorrect is computed on the CLIENT (the quiz
+  // page holds the key) — the prompt no longer states it as fact. Correctness
+  // claims now come only from check_answer's server-side grading; the client
+  // boolean survives solely inside detectGuardrailViolation as a server-side
+  // leak check, never as something the model is told.
   const selectionLine = activity && activity.hasSelectedAnswer
-    ? activity.currentQuestionCorrect !== null
-      ? activity.currentQuestionCorrect
-        ? ' They got this question correct.'
-        : ' They got this question wrong.'
-      : ' They have selected an answer but not yet submitted it.'
+    ? ' They have selected an answer. Whether it is right is NOT graded here — if they ask, grade it with check_answer using the question id and their selected option below, and report only that verdict.'
     : '';
   const questionBlock = activity
     ? ` Current question text: "${activity.questionText}" Answer choices: ${activity.optionTexts
         .map((t, i) => `${String.fromCharCode(65 + i)}) ${t}`)
-        .join(', ')}.${activity.selectedOptionText ? ` They have selected: "${activity.selectedOptionText}".` : ''}`
+        .join(', ')}.${activity.questionId ? ` Question id: ${activity.questionId}.` : ''}${activity.selectedOptionText ? ` They have selected: "${activity.selectedOptionText}".` : ''}`
     : '';
   const activityLine = activity
     ? ` The student is currently on quiz question ${activity.questionNumber} of ${activity.totalQuestions}${
@@ -300,8 +303,15 @@ export async function POST(request: NextRequest) {
     timeSpentSeconds: row.time_spent_seconds,
   }))
 
-  const queryMyAttempts = makeQueryMyAttempts(attempts);
-  const queryCurriculumProgress = makeQueryCurriculumProgress((progressRes.data || []).map((r: any) => r.block_id));
+  // One consolidated registry per request (per-request factories close over
+  // THIS user's attempts/progress — see buildCleaToolRegistry). The full
+  // registry (canonical ruled names + legacy aliases) validates history;
+  // the generation paths below expose the canonical names to the model.
+  const registry = buildCleaToolRegistry({
+    attempts,
+    completedBlockIds: (progressRes.data || []).map((r: any) => r.block_id),
+    predictedSystem,
+  });
 
   let validatedMessages: UIMessage[];
   try {
@@ -311,7 +321,7 @@ export async function POST(request: NextRequest) {
       // parameterized UIMessage<...> generic; without one, TS can't unify
       // our concrete tool() definitions with its default unknown/unknown
       // shape even though they're structurally compatible at runtime.
-      tools: { queryQbank, queryCurriculum, searchPathoma, searchFirstAid, searchPubMed, queryMyAttempts, queryCurriculumProgress, queryMyQuestions } as unknown as Record<string, never>,
+      tools: registry as unknown as Record<string, never>,
     });
   } catch (error) {
     if (error instanceof TypeValidationError) {
@@ -327,11 +337,28 @@ export async function POST(request: NextRequest) {
   console.log(`[clea-chat] stage=updateSummary ms=${(performance.now() - summaryT0).toFixed(0)}`);
   const recentMessages = validatedMessages.slice(upTo);
   const modelMessages = await convertToModelMessages(recentMessages);
-  // Pre-narrow qbank lookups to the router-predicted system when the model omits
-  // one (no-op if the prediction can't be mapped to a qbank system vocab).
-  const scopedQueryQbank = makeQueryQbank(predictedSystem);
-  const sharedTools = { queryQbank: scopedQueryQbank, queryCurriculum, searchPathoma, searchFirstAid, queryMyAttempts, queryCurriculumProgress, queryMyQuestions };
-  const chatTools = { queryQbank: scopedQueryQbank, queryCurriculum, queryMyAttempts, queryCurriculumProgress, searchPubMed, queryMyQuestions };
+  // Canonical ruled names only for generation (the registry's queryQbank is
+  // already scoped to the router-predicted system). The quiz-explain path
+  // keeps the book tool; the general path keeps PubMed — the pre-existing
+  // split, unchanged apart from the consolidation.
+  const sharedTools = {
+    search_book: registry.search_book,
+    get_question: registry.get_question,
+    check_answer: registry.check_answer,
+    get_progress: registry.get_progress,
+    queryQbank: registry.queryQbank,
+    queryCurriculum: registry.queryCurriculum,
+    queryMyQuestions: registry.queryMyQuestions,
+  };
+  const chatTools = {
+    get_question: registry.get_question,
+    check_answer: registry.check_answer,
+    get_progress: registry.get_progress,
+    queryQbank: registry.queryQbank,
+    queryCurriculum: registry.queryCurriculum,
+    queryMyQuestions: registry.queryMyQuestions,
+    searchPubMed: registry.searchPubMed,
+  };
 
   // Quiz-explain turns are exactly where "never quote the vignette" /
   // "never lead with the answer" get violated, and the filler-ack already

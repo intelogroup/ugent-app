@@ -109,6 +109,7 @@ function ActivityInjector({ activity }: { activity: ActivitySnapshot }) {
 
 const sampleActivity: ActivitySnapshot = {
   page: 'quiz',
+  questionId: null,
   questionNumber: 3,
   totalQuestions: 20,
   subject: 'Cardiovascular',

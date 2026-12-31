@@ -6,6 +6,10 @@ const STORAGE_KEY = 'clea-watch-enabled';
 
 export type ActivitySnapshot = {
   page: 'quiz';
+  // Bank id of the on-screen question — lets the chat grade the student's
+  // answer server-side via check_answer instead of trusting the
+  // client-computed currentQuestionCorrect boolean below.
+  questionId: string | null;
   questionNumber: number;
   totalQuestions: number;
   subject: string | null;
@@ -63,7 +67,7 @@ export function useWatch() {
 }
 
 export function buildQuizSnapshot(
-  question: { subject: string; system: string; difficulty: string; text: string; options: { text: string }[] },
+  question: { id?: string; subject: string; system: string; difficulty: string; text: string; options: { text: string }[] },
   questionNumber: number,
   totalQuestions: number,
   isAnswered: boolean,
@@ -75,6 +79,7 @@ export function buildQuizSnapshot(
 ): ActivitySnapshot {
   return {
     page: 'quiz',
+    questionId: question.id ?? null,
     questionNumber,
     totalQuestions,
     subject: question.subject,

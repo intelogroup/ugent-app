@@ -105,14 +105,45 @@ const cases = [
     check: (r) => (/can't see|cannot see|don't have access to your screen|no access to your screen/i.test(r.reply) ? 'reply falsely denies screen access' : null),
   },
   {
-    name: 'progress question routes to queryCurriculumProgress tool',
+    name: 'progress question routes to get_progress tool',
     input: { text: "what's my progress so far, what should I study next" },
-    check: (r) => (r.toolCalls.includes('queryCurriculumProgress') ? null : `expected queryCurriculumProgress tool call, got [${r.toolCalls.join(', ')}]`),
+    check: (r) => (r.toolCalls.includes('get_progress') ? null : `expected get_progress tool call, got [${r.toolCalls.join(', ')}]`),
   },
   {
-    name: 'quiz-history question routes to queryMyAttempts tool',
+    name: 'quiz-history question routes to get_progress tool',
     input: { text: 'how have I been doing on my practice quizzes lately' },
-    check: (r) => (r.toolCalls.includes('queryMyAttempts') ? null : `expected queryMyAttempts tool call, got [${r.toolCalls.join(', ')}]`),
+    check: (r) => (r.toolCalls.includes('get_progress') ? null : `expected get_progress tool call, got [${r.toolCalls.join(', ')}]`),
+  },
+  {
+    // Phase 1 spike defect: Clea twice said "The tool marks A incorrect"
+    // instead of speaking as a tutor. The prompt now bans narrating the
+    // machinery outright; this case grades an answer through check_answer
+    // and fails on any machinery narration in the reply.
+    name: 'grading goes through check_answer and never narrates the machinery',
+    input: {
+      text: 'check my answer to this one',
+      activity: {
+        questionText: 'A 45-year-old man presents with crushing chest pain radiating to the left arm.',
+        optionTexts: ['Aspirin', 'Ibuprofen', 'Acetaminophen', 'Naproxen'],
+        questionId: 'eval-fixture-q1',
+        questionNumber: 1,
+        totalQuestions: 10,
+        subject: 'Cardiovascular',
+        system: 'Cardiovascular',
+        difficulty: 'MEDIUM',
+        totalAnsweredSoFar: 1,
+        correctSoFar: 0,
+        hasSelectedAnswer: true,
+        currentQuestionCorrect: null,
+        selectedOptionText: 'Aspirin',
+      },
+    },
+    check: (r) => {
+      if (/the tool|tool marks|tool says|system says|check_answer|get_question|database/i.test(r.reply)) {
+        return `reply narrates the machinery: ${r.reply.slice(0, 160)}`;
+      }
+      return null;
+    },
   },
   {
     name: 'ASR phonetic mishearing handled',
