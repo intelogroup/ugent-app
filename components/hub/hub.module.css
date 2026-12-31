@@ -124,6 +124,7 @@
 .itemLabel { flex: 1; min-width: 0; }
 .mark { flex: none; width: 18px; height: 18px; }
 .tally { flex: none; width: 20px; height: 14px; }
+.dfCount { flex: none; font-size: 0.75rem; line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .emptyList { padding: 1rem 0.25rem; color: var(--ink-2); font-size: 0.9375rem; }
 .more { margin-top: 0.5rem; font-size: 0.875rem; text-decoration: underline; text-underline-offset: 4px; }
 

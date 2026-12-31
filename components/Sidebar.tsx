@@ -74,14 +74,14 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-[#F6F5F2] py-5 transition-[width,padding,transform] duration-200 lg:z-30 ${
+      className={`fixed inset-y-0 left-0 z-50 flex flex-col bg-background-secondary py-5 transition-[width,padding,transform] duration-200 lg:z-30 ${
         collapsed ? 'w-[76px] px-3' : 'w-[264px] px-4'
       } ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
     >
       <div className="flex items-center justify-between pb-5">
         <Link href="/dashboard" className={`flex items-center gap-2.5 ${collapsed ? 'mx-auto' : ''}`} aria-label="Ugent dashboard">
           <UgentLogo className="h-7 w-7" />
-          {!collapsed && <span className="text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[#141414]">ugent</span>}
+          {!collapsed && <span className="font-display text-[28px] font-semibold leading-none tracking-[-0.03em] text-[#141414]">ugent</span>}
         </Link>
         <button
           type="button"
@@ -129,7 +129,7 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
                     : 'text-[#5F5F5F] hover:bg-white/80 hover:text-[#1B2C5C]'
                 }`}
               >
-                <item.icon className={`h-4.5 w-4.5 ${active ? 'text-[#F26B21]' : 'text-[#8A8883]'}`} />
+                <item.icon className={`h-4.5 w-4.5 ${active ? 'text-action' : 'text-[#8A8883]'}`} />
                 {!collapsed && <span className="min-w-0 flex-1 truncate">{item.name}</span>}
               </Link>
             );
@@ -152,7 +152,7 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
                       : 'text-[#5F5F5F] hover:bg-white/80 hover:text-[#1B2C5C]'
                   }`}
                 >
-                  <item.icon className={`h-4.5 w-4.5 ${active ? 'text-[#F26B21]' : 'text-[#8A8883]'}`} />
+                  <item.icon className={`h-4.5 w-4.5 ${active ? 'text-action' : 'text-[#8A8883]'}`} />
                   {!collapsed && <span className="min-w-0 flex-1 truncate">{item.name}</span>}
                 </Link>
               );
@@ -170,7 +170,7 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
                 : 'text-[#5F5F5F] hover:bg-white/80 hover:text-[#1B2C5C]'
             }`}
           >
-            <Cog6ToothIcon className={`h-4.5 w-4.5 ${isActive('/settings') ? 'text-[#F26B21]' : 'text-[#8A8883]'}`} />
+            <Cog6ToothIcon className={`h-4.5 w-4.5 ${isActive('/settings') ? 'text-action' : 'text-[#8A8883]'}`} />
             {!collapsed && <span className="min-w-0 flex-1 truncate">Settings</span>}
           </Link>
         </div>

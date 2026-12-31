@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { queryQuestions } from '@/lib/qbank';
+import { canonicalLabelList } from '@/lib/taxonomy';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -44,8 +45,12 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       {
-        subjects: [...subjects].sort(),
-        systems: [...systems].sort(),
+        // Canonicalized at the read layer (lib/taxonomy.ts): stored labels
+        // drifted across classify passes (casing, separators, near-duplicate
+        // names), so the UI gets one label per subject/system. The query path
+        // expands a chosen label back to every stored spelling.
+        subjects: canonicalLabelList(subjects, 'subject'),
+        systems: canonicalLabelList(systems, 'system'),
         total: total ?? 0,
       },
       { headers: { 'Cache-Control': 's-maxage=300, stale-while-revalidate=3600' } }
