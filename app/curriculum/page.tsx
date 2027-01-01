@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import DashboardLayout from '@/components/DashboardLayout';
+import { RowsSkeleton, StatSkeleton } from '@/components/ui';
+import { curriculumPlanState, daysBetween, localToday } from '@/lib/curriculum/plan-state';
 import type { Curriculum, StudyWeek } from '@/lib/curriculum/types';
 
 const PHASE_CONFIG: Record<string, { color: string; bg: string; border: string; label: string }> = {
@@ -125,6 +128,21 @@ export default function CurriculumPage() {
     return total > 0 ? Math.round((done / total) * 100) : 0;
   };
 
+  const getOverallCounts = () => {
+    let total = 0;
+    let done = 0;
+    if (!data) return { total, done };
+    for (const w of data.weeks) {
+      for (const d of w.days) {
+        for (const b of d.blocks) {
+          total++;
+          if (completedBlocks.has(b.id)) done++;
+        }
+      }
+    }
+    return { total, done };
+  };
+
   const scrollToPhase = (phase: string) => {
     setActivePhase(phase);
     const el = document.getElementById(`phase-${phase}`);
@@ -134,9 +152,11 @@ export default function CurriculumPage() {
   if (loading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center py-20">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary-600/25 border-t-primary-600" />
-          <span className="ml-3 text-sm text-neutral-500">Building your curriculum</span>
+        <div className="workspace-page max-w-[1040px]" aria-label="Loading curriculum">
+          <StatSkeleton />
+          <div className="mt-5">
+            <RowsSkeleton rows={6} />
+          </div>
         </div>
       </DashboardLayout>
     );
@@ -155,6 +175,11 @@ export default function CurriculumPage() {
 
   const phases = ['FOUNDATIONS', 'ORGAN_SYSTEMS', 'INTEGRATION', 'FINAL_REVIEW'] as const;
   const overallProgress = getOverallProgress();
+  const { total: totalBlocks, done: doneBlocks } = getOverallCounts();
+  const planState = curriculumPlanState({ examDate: data.examDate, completedBlocks: doneBlocks });
+  const daysToExam = daysBetween(localToday(), data.examDate);
+  const firstWeek = data.weeks[0];
+  const firstDay = firstWeek?.days[0];
 
   return (
     <DashboardLayout>
@@ -163,15 +188,51 @@ export default function CurriculumPage() {
           <div>
             <p className="workspace-eyebrow">Study plan</p>
             <h1 className="workspace-title">Curriculum</h1>
-            <p className="workspace-subtitle">{data.startDate} to {data.examDate} · {data.totalDays} days · {data.totalHours} planned hours</p>
+            <p className="workspace-subtitle">{data.startDate} to {data.examDate} · {data.totalDays} days · {data.totalHours} planned hours{planState === 'in-progress' && daysToExam > 0 ? ` · ${daysToExam} days to your exam` : ''}</p>
           </div>
           <p className="rounded-full border border-white/80 bg-white/55 px-3 py-1.5 text-xs font-semibold text-neutral-600 shadow-sm backdrop-blur-md">6 study days / week</p>
         </header>
 
+        {planState === 'past-date' && (
+          <section aria-label="Plan status" className="glass-panel mb-5 rounded-[22px] p-5">
+            <p className="text-eyebrow text-text-subtle">Plan ended</p>
+            <h2 className="mt-1 font-display text-xl font-semibold text-ink">This plan&apos;s exam date has passed</h2>
+            <p className="mt-2 max-w-2xl text-body text-text-muted">
+              The plan below ran {data.startDate} to {data.examDate}, so it stays here as your
+              record, not a live schedule. Your finished work still counts:{' '}
+              {doneBlocks} of {totalBlocks} blocks completed. A new plan starts from a new
+              exam date — until one is set, keep your momentum in Create Test.
+            </p>
+            <Link href="/create-test" className="btn-primary mt-4">Keep practicing</Link>
+          </section>
+        )}
+
+        {planState === 'not-started' && firstWeek && (
+          <section aria-label="Plan status" className="glass-panel mb-5 rounded-[22px] p-5">
+            <p className="text-eyebrow text-text-subtle">Not started yet</p>
+            <h2 className="mt-1 font-display text-xl font-semibold text-ink">Your plan is ready</h2>
+            <p className="mt-2 max-w-2xl text-body text-text-muted">
+              Week 1 opens with {firstWeek.phaseLabel}
+              {firstDay ? <> — {firstDay.subject} · {firstDay.system}</> : null}. Check off a
+              block and your progress starts counting here.
+            </p>
+            <button
+              type="button"
+              className="btn-primary mt-4"
+              onClick={() => {
+                setExpandedWeeks(new Set([firstWeek.weekNumber]));
+                document.getElementById(`phase-${firstWeek.phase}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            >
+              Begin week 1
+            </button>
+          </section>
+        )}
+
         <section className="glass-panel mb-5 overflow-hidden rounded-[22px]">
           <div className="p-5">
             <div className="mb-2.5 flex items-baseline justify-between">
-              <span className="text-sm font-semibold text-neutral-800">Overall progress</span>
+              <span className="text-sm font-semibold text-neutral-800">{planState === 'past-date' ? 'Final progress' : 'Overall progress'}</span>
               <span className="text-2xl font-bold tracking-tight text-neutral-900">{overallProgress}%</span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200/70">
@@ -180,7 +241,7 @@ export default function CurriculumPage() {
               style={{ width: `${overallProgress}%` }}
             />
             </div>
-            <p className="mt-2 text-xs text-neutral-500">Exam date: {data.examDate}</p>
+            <p className="mt-2 text-xs text-neutral-500">Exam date: {data.examDate}{planState === 'past-date' ? ' · this plan has ended' : ''}</p>
           </div>
           <dl className="grid grid-cols-2 border-t border-white/80 sm:grid-cols-4">
             {[

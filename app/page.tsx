@@ -3,12 +3,11 @@ import Link from 'next/link'
 import { Newsreader, Plus_Jakarta_Sans } from 'next/font/google'
 import {
   ArrowRight,
-  CalendarCheck2,
-  Check,
   Mic2,
 } from 'lucide-react'
 import UgentLogo from '@/components/UgentLogo'
 import SocialProof from '@/components/SocialProof'
+import HeroProduct from '@/components/landing/HeroProduct'
 import styles from './landing.module.css'
 
 const jakarta = Plus_Jakarta_Sans({
@@ -62,9 +61,9 @@ export default function Home() {
         <div className={styles.heroGlow} />
         <div className={styles.heroCopy}>
           <h1>
-            <span className={styles.heroTitleLead}>Prepare your USMLE</span>
+            <span className={styles.heroTitleLead}>Pass your USMLE.</span>
             <span className={styles.heroTitleSecond}>
-              with a <span className={styles.heroTitleAccent}>clear route forward.</span>
+              Clea <span className={styles.heroTitleAccent}>shows you why.</span>
             </span>
           </h1>
           <p className={styles.heroLead}>
@@ -75,31 +74,8 @@ export default function Home() {
           </div>
         </div>
 
-        <div className={styles.heroVisual} aria-label="Medical student using the Ugent study platform">
-          <div className={styles.portraitFrame}>
-            <Image
-              src="/images/landing/hero-med-student.webp"
-              alt="Medical student holding a tablet and study notebook"
-              width={1024}
-              height={1536}
-              className={styles.heroPortrait}
-              priority
-              sizes="(max-width: 1000px) 80vw, 45vw"
-            />
-          </div>
-
-          <div className={`${styles.heroFloatCard} ${styles.planFloat}`}>
-            <span className={styles.floatIcon}><CalendarCheck2 size={19} /></span>
-            <div><small>YOUR ROUTE</small><strong>19-week plan</strong></div>
-            <span className={styles.floatStatus}><Check size={13} /> Ready</span>
-          </div>
-
-          <div className={`${styles.heroFloatCard} ${styles.cleaFloat}`}>
-            <Image src="/clea2-avatar-photo.png" alt="" width={44} height={44} />
-            <div><small>ASK CLEA</small><strong>Answers in context</strong></div>
-            <Mic2 size={17} />
-          </div>
-
+        <div className={styles.heroVisual}>
+          <HeroProduct />
         </div>
       </section>
 

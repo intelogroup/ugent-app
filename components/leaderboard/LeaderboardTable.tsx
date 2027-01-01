@@ -77,7 +77,12 @@ export default function LeaderboardTable({ rows, onChanged }: LeaderboardTablePr
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-neutral-900 truncate">
                         {row.name}
-                        {row.isCurrentUser && (
+                        {/* The badge marks the signed-in user's row — but
+                            when the name itself IS the fallback "You"
+                            (getAvatarDisplayName, no name on the account),
+                            name + badge rendered "You You". One "You"
+                            is the whole label in that case. */}
+                        {row.isCurrentUser && row.name.trim() !== 'You' && (
                           <span className="ml-2 text-xs font-normal text-primary-600">You</span>
                         )}
                       </p>

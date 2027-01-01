@@ -15,6 +15,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { CheckCircleIcon as CheckCircleIconSolid, CheckIcon, HeartIcon as HeartIconSolid } from '@heroicons/react/24/solid';
 import CardCarousel from './CardCarousel';
+import { SegmentedControl } from '@/components/ui';
 import { syncFeedback, syncState } from '@/lib/drill-feedback-store';
 
 type QuestionBankClue = {
@@ -85,7 +86,7 @@ function CommentBox({
         onChange={(e) => setDraft(e.target.value)}
         rows={2}
         placeholder="Note anything wrong or worth remembering…"
-        className="w-full text-xs text-neutral-800 bg-white border border-neutral-200 rounded-lg p-2 resize-none focus:outline-none focus:ring-1 focus:ring-primary-400"
+        className="w-full text-xs text-neutral-800 bg-white border border-neutral-200 rounded-lg p-2 resize-none focus:outline-none focus:ring-1 focus:ring-action"
       />
       <div className="flex items-center justify-end gap-2 mt-1.5">
         <button
@@ -96,7 +97,7 @@ function CommentBox({
         </button>
         <button
           onClick={() => { onSave(id, draft.trim()); onClose(id); }}
-          className="text-[11px] font-semibold text-white bg-primary-600 hover:bg-primary-700 rounded-md px-3 py-1"
+          className="pressable text-[11px] font-semibold text-white bg-action hover:bg-action-deep rounded-md px-3 py-1"
         >
           Save
         </button>
@@ -476,43 +477,44 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
     <div className="space-y-6">
       {/* Tab Selectors & Progress Panel */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-        {/* Toggle buttons */}
-        <div className="md:col-span-2 flex bg-neutral-100 rounded-lg p-1 gap-1 w-full max-w-md">
-          <button
-            onClick={() => {
-              setSubTab('qbank');
-              resetAllReveals();
-            }}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md transition-all ${
-              subTab === 'qbank'
-                ? 'bg-white text-neutral-900 shadow-sm border-neutral-200'
-                : 'text-neutral-500 hover:text-neutral-700'
-            }`}
-          >
-            <SparklesIcon className="w-4 h-4" />
-            Active Question Bank Clues
-            <span className="ml-1 bg-neutral-200 text-neutral-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
-              {qbankMastered}/{qbankTotal}
-            </span>
-          </button>
-          <button
-            onClick={() => {
-              setSubTab('concepts');
-              resetAllReveals();
-            }}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold rounded-md transition-all ${
-              subTab === 'concepts'
-                ? 'bg-white text-neutral-900 shadow-sm border-neutral-200'
-                : 'text-neutral-500 hover:text-neutral-700'
-            }`}
-          >
-            <BookOpenIcon className="w-4 h-4" />
-            Curated Concept Pairs
-            <span className="ml-1 bg-neutral-200 text-neutral-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
-              {conceptsMastered}/{conceptsTotal}
-            </span>
-          </button>
-        </div>
+        {/* Toggle buttons — the foundation SegmentedControl (study §19:
+            drill cards inherit the tokens and the press state) */}
+        <SegmentedControl
+          ariaLabel="Drill card deck"
+          size="sm"
+          value={subTab}
+          onChange={(next) => {
+            setSubTab(next);
+            resetAllReveals();
+          }}
+          options={[
+            {
+              value: 'qbank',
+              label: (
+                <span className="flex items-center gap-1.5">
+                  <SparklesIcon className="w-4 h-4" />
+                  Active Question Bank Clues
+                  <span className="bg-neutral-200 text-neutral-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                    {qbankMastered}/{qbankTotal}
+                  </span>
+                </span>
+              ),
+            },
+            {
+              value: 'concepts',
+              label: (
+                <span className="flex items-center gap-1.5">
+                  <BookOpenIcon className="w-4 h-4" />
+                  Curated Concept Pairs
+                  <span className="bg-neutral-200 text-neutral-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                    {conceptsMastered}/{conceptsTotal}
+                  </span>
+                </span>
+              ),
+            },
+          ]}
+          className="md:col-span-2 w-full max-w-md"
+        />
 
         {/* Progress Bar Card */}
         <div className="card p-3 flex flex-col justify-center bg-white border border-neutral-200 shadow-sm">
@@ -524,7 +526,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
           </div>
           <div className="w-full bg-neutral-100 rounded-full h-2">
             <div
-              className="bg-primary-600 h-2 rounded-full transition-all duration-500"
+              className="bg-action h-2 rounded-full transition-all duration-500"
               style={{ width: `${percentComplete}%` }}
             />
           </div>
@@ -558,7 +560,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
               showMastered
                 ? 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100'
-                : 'bg-primary-50 text-primary-700 border-primary-200'
+                : 'bg-action-tint text-action-deep border-transparent'
             }`}
           >
             <CheckCircleIcon className="w-3.5 h-3.5" />
@@ -567,24 +569,17 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
 
           {/* Card study mode toggle (only for QBank clues) */}
           {subTab === 'qbank' && (
-            <div className="flex bg-neutral-100 rounded-lg p-0.5 border border-neutral-200">
-              <button
-                onClick={() => setCardMode('clues-first')}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all ${
-                  cardMode === 'clues-first' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-700'
-                }`}
-              >
-                Clues First
-              </button>
-              <button
-                onClick={() => setCardMode('disease-first')}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all ${
-                  cardMode === 'disease-first' ? 'bg-white text-neutral-800 shadow-sm' : 'text-neutral-500 hover:text-neutral-700'
-                }`}
-              >
-                Disease First
-              </button>
-            </div>
+            <SegmentedControl
+              ariaLabel="Card study mode"
+              size="sm"
+              value={cardMode}
+              onChange={setCardMode}
+              options={[
+                { value: 'clues-first', label: 'Clues First' },
+                { value: 'disease-first', label: 'Disease First' },
+              ]}
+              className="flex-none"
+            />
           )}
         </div>
 
@@ -596,7 +591,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
             placeholder={subTab === 'qbank' ? "Search diseases, clues, traps..." : "Search genetics topics, genes, differentiators..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-neutral-200 rounded-lg text-sm bg-neutral-50 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 bg-white"
+            className="w-full pl-9 pr-4 py-2 border border-neutral-200 rounded-lg text-sm bg-neutral-50 placeholder-neutral-400 focus:outline-none focus:ring-1 focus:ring-action focus:border-action bg-white"
           />
         </div>
       </div>
@@ -640,21 +635,21 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={(e) => toggleComment(card.id, e)}
-                      className={`text-neutral-300 hover:text-blue-600 transition-colors ${comments[card.id] ? 'text-blue-600' : ''}`}
+                      className={`pressable text-neutral-300 hover:text-blue-600 transition-colors ${comments[card.id] ? 'text-blue-600' : ''}`}
                       title={comments[card.id] ? "Edit comment" : "Add comment"}
                     >
                       <ChatBubbleLeftIcon className="w-5 h-5" />
                     </button>
                     <button
                       onClick={(e) => toggleFlag(card.id, e)}
-                      className={`text-neutral-300 hover:text-rose-600 transition-colors ${flaggedIds.includes(card.id) ? 'text-rose-600' : ''}`}
+                      className={`pressable text-neutral-300 hover:text-rose-600 transition-colors ${flaggedIds.includes(card.id) ? 'text-rose-600' : ''}`}
                       title={flaggedIds.includes(card.id) ? "Unflag card" : "Flag this card"}
                     >
                       <FlagIcon className="w-5 h-5" />
                     </button>
                     <button
                       onClick={(e) => toggleMastered(card.id, e)}
-                      className="text-neutral-300 hover:text-emerald-600 transition-colors"
+                      className="pressable text-neutral-300 hover:text-emerald-600 transition-colors"
                       title={isMastered ? "Mark Unmastered" : "Mark Mastered"}
                     >
                       {isMastered ? (
@@ -675,8 +670,8 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                         </span>
                         <ul className="space-y-1.5">
                           {card.clues.slice(0, 3).map((clue, idx) => (
-                            <li key={idx} className="text-xs text-neutral-700 flex items-start gap-1.5 leading-relaxed">
-                              <span className="text-primary-500 mt-0.5">•</span>
+                            <li key={idx} className="text-ui text-neutral-700 flex items-start gap-1.5 leading-relaxed">
+                              <span className="text-action mt-0.5">•</span>
                               <span>{clue}</span>
                             </li>
                           ))}
@@ -776,7 +771,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                     <span className="flex items-center gap-2">
                       <button
                         onClick={(e) => copyVisible(card.id, buildQBankVisibleText(card, isRevealed, cardMode), e)}
-                        className={`p-1 rounded hover:bg-neutral-100 transition-colors ${copiedId === card.id ? 'text-emerald-600' : 'text-neutral-400 hover:text-neutral-600'}`}
+                        className={`pressable p-1 rounded hover:bg-neutral-100 transition-colors ${copiedId === card.id ? 'text-emerald-600' : 'text-neutral-400 hover:text-neutral-600'}`}
                         title={copiedId === card.id ? 'Copied!' : 'Copy visible card text'}
                         aria-label="Copy visible card text"
                       >
@@ -784,7 +779,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                       </button>
                       <button
                         onClick={(e) => toggleLiked(card.id, e)}
-                        className={`p-1 rounded hover:bg-pink-50 transition-colors ${likedIds.includes(card.id) ? 'text-pink-600' : 'text-neutral-300 hover:text-pink-600'}`}
+                        className={`pressable p-1 rounded hover:bg-pink-50 transition-colors ${likedIds.includes(card.id) ? 'text-pink-600' : 'text-neutral-300 hover:text-pink-600'}`}
                         title={likedIds.includes(card.id) ? 'Unlike' : 'Like'}
                         aria-label={likedIds.includes(card.id) ? 'Unlike' : 'Like'}
                       >
@@ -834,21 +829,21 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={(e) => toggleComment(pair.id, e)}
-                      className={`text-neutral-300 hover:text-blue-600 transition-colors ${comments[pair.id] ? 'text-blue-600' : ''}`}
+                      className={`pressable text-neutral-300 hover:text-blue-600 transition-colors ${comments[pair.id] ? 'text-blue-600' : ''}`}
                       title={comments[pair.id] ? "Edit comment" : "Add comment"}
                     >
                       <ChatBubbleLeftIcon className="w-5 h-5" />
                     </button>
                     <button
                       onClick={(e) => toggleFlag(pair.id, e)}
-                      className={`text-neutral-300 hover:text-rose-600 transition-colors ${flaggedIds.includes(pair.id) ? 'text-rose-600' : ''}`}
+                      className={`pressable text-neutral-300 hover:text-rose-600 transition-colors ${flaggedIds.includes(pair.id) ? 'text-rose-600' : ''}`}
                       title={flaggedIds.includes(pair.id) ? "Unflag card" : "Flag this card"}
                     >
                       <FlagIcon className="w-5 h-5" />
                     </button>
                     <button
                       onClick={(e) => toggleMastered(pair.id, e)}
-                      className="text-neutral-300 hover:text-emerald-600 transition-colors"
+                      className="pressable text-neutral-300 hover:text-emerald-600 transition-colors"
                       title={isMastered ? "Mark Unmastered" : "Mark Mastered"}
                     >
                       {isMastered ? (
@@ -1014,7 +1009,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                     <span className="flex items-center gap-2">
                       <button
                         onClick={(e) => copyVisible(pair.id, buildConceptVisibleText(pair, isRevealed), e)}
-                        className={`p-1 rounded hover:bg-neutral-100 transition-colors ${copiedId === pair.id ? 'text-emerald-600' : 'text-neutral-400 hover:text-neutral-600'}`}
+                        className={`pressable p-1 rounded hover:bg-neutral-100 transition-colors ${copiedId === pair.id ? 'text-emerald-600' : 'text-neutral-400 hover:text-neutral-600'}`}
                         title={copiedId === pair.id ? 'Copied!' : 'Copy visible card text'}
                         aria-label="Copy visible card text"
                       >
@@ -1022,7 +1017,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                       </button>
                       <button
                         onClick={(e) => toggleLiked(pair.id, e)}
-                        className={`p-1 rounded hover:bg-pink-50 transition-colors ${likedIds.includes(pair.id) ? 'text-pink-600' : 'text-neutral-300 hover:text-pink-600'}`}
+                        className={`pressable p-1 rounded hover:bg-pink-50 transition-colors ${likedIds.includes(pair.id) ? 'text-pink-600' : 'text-neutral-300 hover:text-pink-600'}`}
                         title={likedIds.includes(pair.id) ? 'Unlike' : 'Like'}
                         aria-label={likedIds.includes(pair.id) ? 'Unlike' : 'Like'}
                       >

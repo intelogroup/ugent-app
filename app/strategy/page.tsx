@@ -8,6 +8,7 @@ import {
 import DashboardLayout from "@/components/DashboardLayout";
 import StrategyGraphExplorer from "@/components/strategy/StrategyGraphExplorer";
 import FlashcardsTab from "@/components/strategy/MemorizeTab";
+import { SegmentedControl } from "@/components/ui";
 import type { SubChapterNode } from "@/lib/curriculum/types";
 import type { KnowledgeGraph } from "@/lib/strategy/knowledge-graph";
 
@@ -76,38 +77,38 @@ export default function StrategyHub() {
       <div className="flex max-w-7xl mx-auto flex-col gap-6 lg:h-full">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-neutral-900 mb-2">Strategy Hub</h1>
-            <p className="text-neutral-600">
+            <h1 className="font-display text-3xl font-semibold text-ink mb-2">Strategy Hub</h1>
+            <p className="text-body text-text-muted">
               Explore relationships in your question bank and reinforce them with drill cards.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center bg-neutral-100/80 rounded-xl p-1 gap-1 border border-neutral-200">
-              <button
-                onClick={() => setView("graph")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                  view === "graph"
-                    ? "bg-white text-[#11224E] shadow-xs font-semibold"
-                    : "text-neutral-500 hover:text-neutral-800"
-                }`}
-              >
-                <CircleStackIcon className="w-3.5 h-3.5" />
-                Explorer
-              </button>
-              <button
-                onClick={() => setView("flashcards")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                  view === "flashcards"
-                    ? "bg-white text-[#11224E] shadow-xs font-semibold"
-                    : "text-neutral-500 hover:text-neutral-800"
-                }`}
-              >
-                <AcademicCapIcon className="w-3.5 h-3.5" />
-                Drill Cards
-              </button>
-            </div>
-          </div>
+          <SegmentedControl
+            ariaLabel="Strategy view"
+            value={view}
+            onChange={(next) => setView(next)}
+            options={[
+              {
+                value: "graph",
+                label: (
+                  <span className="flex items-center gap-1.5">
+                    <CircleStackIcon className="w-3.5 h-3.5" />
+                    Explorer
+                  </span>
+                ),
+              },
+              {
+                value: "flashcards",
+                label: (
+                  <span className="flex items-center gap-1.5">
+                    <AcademicCapIcon className="w-3.5 h-3.5" />
+                    Drill Cards
+                  </span>
+                ),
+              },
+            ]}
+            className="flex-none"
+          />
         </div>
 
         {view === "graph" && (

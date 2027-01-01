@@ -19,6 +19,15 @@ import type {
   KnowledgeGraphNode,
   KnowledgeGraphNodeType,
 } from "@/lib/strategy/knowledge-graph";
+import { SegmentedControl } from "@/components/ui";
+import StrategyNodeList from "./StrategyNodeList";
+import {
+  LABEL_DENSITY,
+  LABEL_GRID_CELL_SIZE,
+  LABEL_RENDERED_SIZE_THRESHOLD,
+  drawNodeLabelWithHalo,
+  graphScopeText,
+} from "@/lib/strategy/explorer-presentation";
 
 type SigmaInstance = import("sigma").default;
 type RelationFilter = KnowledgeGraphEdgeType | "ALL";
@@ -119,6 +128,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [showAllClues, setShowAllClues] = useState(false);
+  const [explorerView, setExplorerView] = useState<"graph" | "list">("graph");
 
   type HistorySnapshot = { label: string; visibleNodeIds: Set<string>; focusedSystemId: string | null };
   const [navigationHistory, setNavigationHistory] = useState<HistorySnapshot[]>([]);
@@ -336,7 +346,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
   }, [selectedNodeId, renderedNodeIds]);
 
   useEffect(() => {
-    if (!containerRef.current || renderedNodeIds.size === 0) return;
+    if (explorerView !== "graph" || !containerRef.current || renderedNodeIds.size === 0) return;
 
     let cancelled = false;
     let renderer: SigmaInstance | null = null;
@@ -455,6 +465,15 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
         labelFont: "Inter, ui-sans-serif, system-ui, sans-serif",
         labelSize: compactCanvas ? 10 : 12,
         labelWeight: "600",
+        // Label repair (study §19): the collision grid is pinned on
+        // (one label per cell, biggest node wins), the rendered-size
+        // threshold makes labels a zoom tier instead of an at-rest
+        // pile-up, and the halo drawer keeps a label legible where it
+        // crosses a node or an edge.
+        labelDensity: LABEL_DENSITY,
+        labelGridCellSize: LABEL_GRID_CELL_SIZE,
+        labelRenderedSizeThreshold: LABEL_RENDERED_SIZE_THRESHOLD,
+        defaultDrawNodeLabel: drawNodeLabelWithHalo,
         renderEdgeLabels: false,
         stagePadding: compactCanvas ? 64 : 54,
         minCameraRatio: 0.08,
@@ -546,7 +565,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
       renderer?.kill();
       if (rendererRef.current === renderer) rendererRef.current = null;
     };
-  }, [colorForNode, expandNode, graphData.edges, maxSystemQuestions, nodeById, relationFilter, renderedNodeIds, selectedNodeId, systemIds]);
+  }, [colorForNode, expandNode, explorerView, graphData.edges, maxSystemQuestions, nodeById, relationFilter, renderedNodeIds, selectedNodeId, systemIds]);
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white lg:min-h-0">
@@ -625,9 +644,35 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
               <ArrowPathIcon className="h-4 w-4" />
             </button>
           </div>
+          <SegmentedControl
+            ariaLabel="Explorer view"
+            size="sm"
+            value={explorerView}
+            onChange={(view) => setExplorerView(view)}
+            options={[
+              { value: "graph", label: "Graph" },
+              { value: "list", label: "List" },
+            ]}
+            className="flex-none"
+          />
         </div>
       </div>
 
+      {explorerView === "list" ? (
+        <div className="flex-1 overflow-y-auto p-4">
+          <StrategyNodeList
+            graphData={graphData}
+            onFocusSystem={(node) => {
+              setExplorerView("graph");
+              focusSystem(node.id);
+            }}
+            onRevealNode={(node) => {
+              setExplorerView("graph");
+              revealNode(node);
+            }}
+          />
+        </div>
+      ) : (
       <div className="grid flex-1 xl:min-h-0 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="relative min-h-[560px] bg-[#FAF9F7] xl:min-h-0">
           <div ref={containerRef} className="absolute inset-0" aria-label="Interactive medical knowledge graph" />
@@ -672,8 +717,13 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
               </span>
             ))}
           </div>
-          <div className="pointer-events-none absolute right-4 top-4 rounded-md bg-white/85 px-2.5 py-1.5 text-[11px] font-medium text-neutral-500 shadow-sm backdrop-blur-sm">
-            {renderedNodeIds.size} of {graphData.nodes.length} nodes
+          <div className="pointer-events-none absolute right-4 top-4 max-w-xs rounded-md bg-white/85 px-2.5 py-1.5 text-[11px] font-medium leading-snug text-neutral-500 shadow-sm backdrop-blur-sm">
+            {graphScopeText({
+              renderedCount: renderedNodeIds.size,
+              totalCount: graphData.nodes.length,
+              systemCount: systemIds.length,
+              focusedSystemLabel: focusedSystemId ? nodeById.get(focusedSystemId)?.label ?? null : null,
+            })}
           </div>
         </div>
 
@@ -786,6 +836,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
           )}
         </aside>
       </div>
+      )}
     </div>
   );
 }

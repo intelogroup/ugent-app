@@ -59,9 +59,9 @@
   min-height: 690px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.16fr 0.84fr;
+  grid-template-columns: 1fr 1.05fr;
   align-items: center;
-  gap: 64px;
+  gap: 48px;
   padding: 78px 0 96px;
 }
 
@@ -79,8 +79,8 @@
 
 .heroCopy, .heroVisual { position: relative; z-index: 1; }
 .hero h1 { max-width: 650px; margin: 0 0 20px; color: var(--ink); font-family: var(--font-newsreader), Georgia, serif; font-size: clamp(54px, 5.4vw, 80px); line-height: 0.94; letter-spacing: -0.052em; font-weight: 560; text-wrap: balance; }
-.heroTitleLead { display: block; color: var(--ink); white-space: nowrap; }
-.heroTitleSecond { display: block; margin-top: 0.1em; color: var(--ink); white-space: nowrap; }
+.heroTitleLead { display: block; color: var(--ink); }
+.heroTitleSecond { display: block; margin-top: 0.1em; color: var(--ink); }
 .heroTitleAccent { color: var(--cyan); }
 .heroLead { max-width: 565px; color: var(--muted); font-size: 18px; line-height: 1.65; }
 .heroSocialProof { margin-top: 26px; display: flex; align-items: center; gap: 15px; }
@@ -90,24 +90,16 @@
 .userStack { display: flex; padding-left: 9px; }
 .userStack img { width: 40px; height: 40px; margin-left: -9px; border: 3px solid #FCFBFA; border-radius: 50%; background: #e8e8e8; object-fit: cover; box-shadow: 0 4px 12px rgba(57,57,57,0.1); }
 .userStack img:last-child { object-position: 53% 20%; }
-.heroVisual { min-width: 0; min-height: 590px; display: grid; align-items: center; justify-items: end; isolation: isolate; transform: translateX(28px); }
-.portraitFrame { position: relative; width: min(465px,82%); aspect-ratio: 2 / 2.65; overflow: hidden; border: 1px solid rgba(255,255,255,0.9); border-radius: 170px 170px 34px 34px; background: #f0f0f0; box-shadow: 0 38px 80px rgba(60,60,60,0.17),0 10px 26px rgba(60,60,60,0.08); animation: portraitFloat 7s ease-in-out infinite; }
-.heroPortrait { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 53% center; }
-.heroFloatCard { position: absolute; z-index: 3; padding: 12px 14px; display: flex; align-items: center; gap: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.72); border-radius: 17px; background: linear-gradient(135deg,rgba(255,255,255,0.68),rgba(249,249,249,0.46)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.82),0 18px 42px rgba(57,57,57,0.16); -webkit-backdrop-filter: blur(22px) saturate(145%); backdrop-filter: blur(22px) saturate(145%); }
-.heroFloatCard::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg,rgba(255,255,255,0.36),transparent 42%); }
-.heroFloatCard > * { position: relative; z-index: 1; }
-.heroFloatCard div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.heroFloatCard small { color: #818181; font-size: 8px; font-weight: 850; letter-spacing: 0.11em; }
-.heroFloatCard strong { color: #393939; font-size: 12px; line-height: 1.15; white-space: nowrap; }
-.floatIcon { width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid rgba(17,34,78,0.16); border-radius: 12px; background: rgba(236,236,236,0.62); color: var(--cyan); box-shadow: inset 0 1px 0 rgba(255,255,255,0.78); }
-.floatStatus { margin-left: 6px; padding: 6px 8px; display: inline-flex; align-items: center; gap: 3px; border: 1px solid rgba(74,74,74,0.08); border-radius: 999px; background: rgba(236,236,236,0.58); color: #4a4a4a; font-size: 9px; font-weight: 750; }
-.planFloat { top: 17%; left: -2%; animation: cardDrift 5.5s ease-in-out infinite; }
-.cleaFloat { right: -3%; bottom: 17%; animation: cardDrift 6.2s ease-in-out -2.3s infinite; }
-.cleaFloat img { border-radius: 12px; object-fit: cover; }
-.cleaFloat > svg { margin-left: 5px; color: var(--cyan); }
-
-@keyframes portraitFloat { 0%,100% { transform: translateY(0) rotate(-0.4deg); } 50% { transform: translateY(-10px) rotate(0.4deg); } }
-@keyframes cardDrift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+/* The hero visual is the product composition (HeroProduct: a graded
+   bank question + Clea's explanation), laid out in normal flow. The
+   previous composition — an animated portrait in a translated
+   container with absolutely-positioned float cards at negative
+   offsets, clipped only by the page-level overflow:hidden — is the
+   narrow-viewport defect: at phone widths the cards and the portrait's
+   shadow slid across the content they decorated. Nothing in the hero
+   is absolutely positioned or translated now, so no width can make it
+   overlap or overflow. */
+.heroVisual { min-width: 0; }
 
 .platform { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 104px 0 112px; }
 .sectionIntro { max-width: 700px; }
@@ -170,7 +162,7 @@
 @media (max-width: 1000px) {
   .hero { grid-template-columns: 1fr; padding-top: 64px; }
   .heroCopy { max-width: 700px; }
-  .heroVisual { width: min(680px, 94%); margin: 20px auto 0; justify-items: center; transform: none; }
+  .heroVisual { width: min(680px, 100%); margin: 20px auto 0; }
   .platformShowcase { grid-template-columns: 1fr; grid-template-areas: 'intro' 'preview' 'features'; gap: 42px; }
   .cleaSection { padding: 60px 42px; gap: 45px; }
   .waveCard { right: -5px; }
@@ -182,15 +174,8 @@
   .headerActions { gap: 0; }
   .hero { width: min(100% - 32px, 1180px); min-height: 0; gap: 55px; padding: 55px 0 82px; }
   .hero h1 { font-size: clamp(46px, 14vw, 66px); }
-  .heroTitleLead, .heroTitleSecond { white-space: normal; }
   .heroLead { font-size: 16px; }
-  .heroVisual { width: 100%; min-height: 430px; }
-  .portraitFrame { width: min(370px,82%); }
-  .heroFloatCard { padding: 10px 11px; }
-  .heroFloatCard strong { font-size: 11px; }
-  .planFloat { top: 18%; left: 0; }
-  .cleaFloat { right: 0; bottom: 17%; }
-  .floatStatus { display: none; }
+  .heroVisual { width: 100%; }
   .platform { width: min(100% - 32px, 1180px); padding: 84px 0 88px; }
   .curriculumPreview { padding: 24px 18px; border-radius: 14px; }
   .previewBlocks > div { grid-template-columns: 72px minmax(0,1fr) auto; gap: 10px; }
@@ -208,5 +193,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .darkCta, .lightCta, .resumeButton { transition-duration: 0.01ms; }
-  .portraitFrame, .heroFloatCard { animation: none; }
 }
