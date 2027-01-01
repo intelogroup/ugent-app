@@ -27,6 +27,8 @@ import {
   LABEL_RENDERED_SIZE_THRESHOLD,
   drawNodeLabelWithHalo,
   graphScopeText,
+  planLabelPlacements,
+  type LabelPlacementNode,
 } from "@/lib/strategy/explorer-presentation";
 
 type SigmaInstance = import("sigma").default;
@@ -515,6 +517,48 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
         return;
       }
 
+      // Label placement pass (leftover fix, study §19): once Sigma has
+      // rendered at its fitted framing, plan each label's placement in
+      // screen space — the stock right-of-node spot unless that box
+      // would cross a disc, another label, or the canvas edge — then
+      // refresh once with the plan applied. Runs once per renderer
+      // instance; zooming in only separates nodes further, so the plan
+      // stays valid as the camera moves.
+      let placementsPlanned = false;
+      renderer.on("afterRender", () => {
+        if (placementsPlanned || cancelled || !containerRef.current || !renderer) return;
+        placementsPlanned = true;
+        const active = renderer;
+        const labelSize = compactCanvas ? 10 : 12;
+        const measure = document.createElement("canvas").getContext("2d");
+        if (!measure) return;
+        measure.font = `600 ${labelSize}px Inter, ui-sans-serif, system-ui, sans-serif`;
+        const ratio = active.getCamera().getState().ratio;
+        const geomNodes: LabelPlacementNode[] = [];
+        displayGraph.forEachNode((id, attrs) => {
+          if (!attrs.label) return;
+          const center = active.graphToViewport({ x: attrs.x, y: attrs.y });
+          geomNodes.push({
+            id,
+            cx: center.x,
+            cy: center.y,
+            // Sigma's scaled size at this camera (itemSizesReference
+            // "screen": size / sqrt(ratio)).
+            r: attrs.size / Math.sqrt(ratio),
+            labelWidth: measure.measureText(attrs.label).width,
+            labelHeight: labelSize,
+          });
+        });
+        const placements = planLabelPlacements(geomNodes, {
+          width: containerRef.current.clientWidth,
+          height: containerRef.current.clientHeight,
+        });
+        placements.forEach((placement, id) => {
+          displayGraph.setNodeAttribute(id, "labelPlacement", placement);
+        });
+        active.refresh();
+      });
+
       renderer.on("clickNode", ({ node }) => {
         setSelectedNodeId(node);
         expandNode(node);
@@ -673,6 +717,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
           />
         </div>
       ) : (
+      <div className="flex flex-1 flex-col xl:min-h-0">
       <div className="grid flex-1 xl:min-h-0 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="relative min-h-[560px] bg-[#FAF9F7] xl:min-h-0">
           <div ref={containerRef} className="absolute inset-0" aria-label="Interactive medical knowledge graph" />
@@ -716,14 +761,6 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
                 {style.label}
               </span>
             ))}
-          </div>
-          <div className="pointer-events-none absolute right-4 top-4 max-w-xs rounded-md bg-white/85 px-2.5 py-1.5 text-[11px] font-medium leading-snug text-neutral-500 shadow-sm backdrop-blur-sm">
-            {graphScopeText({
-              renderedCount: renderedNodeIds.size,
-              totalCount: graphData.nodes.length,
-              systemCount: systemIds.length,
-              focusedSystemLabel: focusedSystemId ? nodeById.get(focusedSystemId)?.label ?? null : null,
-            })}
           </div>
         </div>
 
@@ -835,6 +872,20 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
             </div>
           )}
         </aside>
+      </div>
+      {/* The scope caption lives in a footer bar under the graph, not
+          as an overlay on the canvas: the top-right overlay sat on top
+          of whichever node the layout put there (the ENT disc in the
+          Jan 1 re-verification). A bar below the canvas can never
+          cover a node, at any zoom or pan. */}
+      <div className="border-t border-neutral-200 px-4 py-2 text-right text-[11px] font-medium leading-snug text-neutral-500">
+        {graphScopeText({
+          renderedCount: renderedNodeIds.size,
+          totalCount: graphData.nodes.length,
+          systemCount: systemIds.length,
+          focusedSystemLabel: focusedSystemId ? nodeById.get(focusedSystemId)?.label ?? null : null,
+        })}
+      </div>
       </div>
       )}
     </div>

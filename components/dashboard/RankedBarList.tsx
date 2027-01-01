@@ -12,6 +12,8 @@
 
 export interface RankedBarRow {
   name: string;
+  /** Full label for a shaped display name (e.g. "Primary +3 more") — the tooltip carries the complete set. */
+  title?: string;
   detail: string;
   accuracy: number;
   tone: 'action' | 'warning';
@@ -23,7 +25,7 @@ export function RankedBarList({ rows }: { rows: RankedBarRow[] }) {
       {rows.map((row) => (
         <div key={row.name} className="py-3.5 first:pt-1 last:pb-0">
           <div className="flex items-start justify-between gap-4">
-            <p className="min-w-0 text-sm font-medium leading-snug text-neutral-800">{row.name}</p>
+            <p className="min-w-0 text-sm font-medium leading-snug text-neutral-800" title={row.title}>{row.name}</p>
             <span className="shrink-0 text-sm font-semibold tabular-nums text-ink">
               {row.accuracy}%
             </span>

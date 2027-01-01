@@ -1,10 +1,13 @@
 /**
  * The /analytics page (UI revamp, study §6): the summary stats ride the
- * StatBlock primitive, coverage is the shared ranked-bar list with FULL
- * labels (the old rows clipped multi-focus labels with "…"), sorted
+ * StatBlock primitive, coverage is the shared ranked-bar list, sorted
  * strongest → weakest, and the trend delta is computed in chronological
  * order — the previous builder plotted the newest-first array as-is, so
  * the line ran backwards in time and the delta's sign was inverted.
+ * Multi-focus coverage rows are SHAPED by the performance builder
+ * (leftover fix): the stored comma-joined string renders as the primary
+ * focus + "+N more", with the full canonical set in the title — the raw
+ * string itself is never the visible label.
  */
 import { render, screen } from '@testing-library/react';
 import AnalyticsPage from '@/app/analytics/page';
@@ -59,19 +62,22 @@ describe('/analytics', () => {
     expect(screen.getByText('30')).toBeInTheDocument();
   });
 
-  it('coverage shows full labels, strongest first, with no truncation', async () => {
+  it('coverage shapes a stored multi-focus string: primary + N more, full set in the title', async () => {
     mockGetAttempts.mockResolvedValue([
       attempt({ timestamp: 2 * 86_400_000, subject: LONG_LABEL, correct: 2 }),
       attempt({ timestamp: 1 * 86_400_000, subject: 'Neurology', correct: 9 }),
     ]);
     const { container } = render(<AnalyticsPage />);
-    const longLabel = await screen.findByText(LONG_LABEL);
-    expect(longLabel).toBeInTheDocument();
+    // The raw stored string never renders as the visible label…
+    expect(screen.queryByText(LONG_LABEL)).not.toBeInTheDocument();
+    // …the shaped label does, and the full canonical set stays reachable.
+    const shaped = await screen.findByText('Cardiology +3 more');
+    expect(shaped).toHaveAttribute('title', 'Cardiology, Endocrinology, General, Hematology');
     expect(container.querySelectorAll('.truncate')).toHaveLength(0);
     // Strongest first: Neurology (90%) renders before the 20% group.
     const neurology = screen.getByText('Neurology');
     expect(
-      neurology.compareDocumentPosition(longLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
+      neurology.compareDocumentPosition(shaped) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

@@ -126,6 +126,55 @@ describe('focus + coverage grouping', () => {
     expect(rows.map((r) => r.name)).toEqual(['Renal', 'Neurology', 'Cardiovascular']);
   });
 
+  it('a stored multi-focus string becomes a shaped label, never the raw comma string', () => {
+    // The exact offender from the Jan 1 re-verification: one stored
+    // system field carrying five comma-joined values.
+    const rows = buildCoverageRows([
+      mk({
+        system: 'Hematology & Oncology,Hematology/Oncology,Renal,Respiratory,Nervous System',
+        total: 10,
+        correct: 5,
+      }),
+    ]);
+    expect(rows).toHaveLength(1);
+    // Parts canonicalize through the taxonomy ("Nervous System" →
+    // "Neurology"). The "Hematology & Oncology" / "Hematology/Oncology"
+    // pair survives as two entries: the SUBJECT aliases map that pair,
+    // the pinned SYSTEM vocabulary does not (flagged in the PR report;
+    // adding the entry is a vocabulary change, out of this PR's scope).
+    expect(rows[0].name).toBe('Hematology & Oncology, Hematology/Oncology, Neurology, Renal, Respiratory');
+    expect(rows[0].label).toBe('Hematology & Oncology +4 more');
+    // Nothing is silently dropped: the full set stays reachable.
+    expect(rows[0].fullLabel).toBe('Hematology & Oncology, Hematology/Oncology, Neurology, Renal, Respiratory');
+  });
+
+  it('the same focus set groups together regardless of stored order or spelling', () => {
+    const rows = buildCoverageRows([
+      mk({ system: 'Renal,Respiratory', total: 10, correct: 5 }),
+      mk({ system: 'Respiratory,Renal', total: 10, correct: 5 }),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].tests).toBe(2);
+    expect(rows[0].label).toBe('Renal +1 more');
+  });
+
+  it('a multi-part string that canonicalizes to one value joins that value\u2019s group', () => {
+    const rows = buildCoverageRows([
+      mk({ system: 'Nervous System,Neurology', total: 10, correct: 5 }),
+      mk({ system: 'Neurology', total: 10, correct: 5 }),
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].tests).toBe(2);
+    expect(rows[0].label).toBe('Neurology');
+    expect(rows[0].fullLabel).toBeNull();
+  });
+
+  it('single-focus rows carry label === name and no full label', () => {
+    const rows = buildFocusRows([mk({ system: 'Renal', total: 10, correct: 3 })]);
+    expect(rows[0].label).toBe('Renal');
+    expect(rows[0].fullLabel).toBeNull();
+  });
+
   it('coverage is strongest-first; the three weakest are flagged only when there are more than three groups', () => {
     const five = buildCoverageRows([
       mk({ system: 'Cardiovascular', total: 10, correct: 9 }),

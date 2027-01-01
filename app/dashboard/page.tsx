@@ -208,7 +208,8 @@ export default function Home() {
               ) : (
                 <RankedBarList
                   rows={systemFocus.map((system) => ({
-                    name: system.name,
+                    name: system.label,
+                    title: system.fullLabel ?? undefined,
                     detail: `${system.total} questions · ${system.tests} ${system.tests === 1 ? 'test' : 'tests'}`,
                     accuracy: system.accuracy,
                     tone: 'warning' as const,
