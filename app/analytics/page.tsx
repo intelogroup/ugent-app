@@ -43,8 +43,7 @@ export default function Analytics() {
 
         {attempts === null ? (
           <>
-            <section aria-label="Loading summary" className="mb-5 grid gap-4 sm:grid-cols-3">
-              <StatSkeleton />
+            <section aria-label="Loading summary" className="mb-5 grid gap-4 sm:grid-cols-2">
               <StatSkeleton />
               <StatSkeleton />
             </section>
@@ -55,16 +54,11 @@ export default function Analytics() {
           </>
         ) : (
           <>
-            <section aria-label="Summary" className="mb-5 grid gap-4 sm:grid-cols-3">
-              <StatBlock
-                label="Questions"
-                value={totalQuestions.toLocaleString()}
-                delta={<span className="text-text-muted">across {loaded.length} {loaded.length === 1 ? 'test' : 'tests'}</span>}
-              />
+            <section aria-label="Summary" className="mb-5 grid gap-4 sm:grid-cols-2">
               <StatBlock
                 label="Accuracy"
                 value={`${averageScore}%`}
-                delta={<span className="text-text-muted">{totalCorrect.toLocaleString()} correct</span>}
+                delta={<span className="text-text-muted">{totalCorrect.toLocaleString()} correct of {totalQuestions.toLocaleString()} · n={totalQuestions.toLocaleString()}</span>}
               />
               <StatBlock
                 label="Study time"
@@ -79,17 +73,14 @@ export default function Analytics() {
             </section>
 
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
-              <section className="card">
-                <div className="mb-5 flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-base font-semibold tracking-tight text-neutral-900">Score trend</h2>
-                    <p className="mt-0.5 text-xs text-neutral-500">Accuracy across completed tests</p>
-                  </div>
-                  {trendDelta !== null && (
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${trendDelta >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                      {trendDelta >= 0 ? '+' : ''}{trendDelta} pts
-                    </span>
-                  )}
+              <section>
+                <div className="mb-5">
+                  <h2 className="text-base font-semibold tracking-tight text-neutral-900">Score trend</h2>
+                  <p className="mt-0.5 text-xs text-neutral-500">
+                    {trendDelta !== null
+                      ? `${trendDelta >= 0 ? 'Up' : 'Down'} ${Math.abs(trendDelta)} pts across the period · n=${totalQuestions.toLocaleString()}`
+                      : 'Accuracy across completed tests, one point per day'}
+                  </p>
                 </div>
 
                 {trend.length === 0 ? (
@@ -102,11 +93,24 @@ export default function Analytics() {
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={trend} margin={{ top: 16, right: 16, bottom: 0, left: -24 }}>
-                        <CartesianGrid stroke="#E7E5E1" vertical={false} />
-                        <XAxis dataKey="dateLabel" axisLine={false} tickLine={false} tick={{ fill: '#9A9893', fontSize: 11 }} interval="preserveStartEnd" />
-                        <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fill: '#9A9893', fontSize: 11 }} />
-                        <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #E7E5E1', background: '#FFFFFF', boxShadow: '0 12px 30px rgba(28,28,28,.10)', fontSize: 12 }} formatter={(value) => [`${value}%`, 'Accuracy']} />
-                        <Line type="monotone" dataKey="score" stroke="#0080FB" strokeWidth={2.5} dot={{ r: 3, fill: '#0080FB', strokeWidth: 0 }} activeDot={{ r: 5, fill: '#0080FB', stroke: '#fff', strokeWidth: 2 }}>
+                        <CartesianGrid stroke="rgba(16,31,60,0.10)" vertical={false} />
+                        <XAxis dataKey="dateLabel" axisLine={false} tickLine={false} tick={{ fill: '#969CA7', fontSize: 11 }} interval="preserveStartEnd" />
+                        <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fill: '#969CA7', fontSize: 11 }} />
+                        <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid rgba(16,31,60,0.10)', background: '#FFFEFA', boxShadow: '0 12px 30px rgba(31,36,55,.10)', fontSize: 12 }} formatter={(value) => [`${value}%`, 'Accuracy']} />
+                        <Line type="monotone" dataKey="score" stroke="#101F3C" strokeWidth={2.5} dot={(props: any) => {
+                            const isLast = props.index === trend.length - 1;
+                            return (
+                              <circle
+                                key={props.index}
+                                cx={props.cx}
+                                cy={props.cy}
+                                r={isLast ? 4.5 : 3}
+                                fill={isLast ? '#0080FB' : '#101F3C'}
+                                stroke={isLast ? '#fff' : 'none'}
+                                strokeWidth={isLast ? 2 : 0}
+                              />
+                            );
+                          }} activeDot={{ r: 5, fill: '#0080FB', stroke: '#fff', strokeWidth: 2 }}>
                           {/* Direct label: the last value sits on the line
                               itself (study §6) — no legend to look up. */}
                           <LabelList
@@ -114,7 +118,7 @@ export default function Analytics() {
                             content={(props: any) => {
                               if (props.index !== trend.length - 1) return null;
                               return (
-                                <text x={props.x} y={props.y - 10} textAnchor="middle" fontSize={12} fontWeight={600} fill="#11224E">
+                                <text x={props.x} y={props.y - 10} textAnchor="middle" fontSize={12} fontWeight={600} fill="#101F3C">
                                   {`${props.value}%`}
                                 </text>
                               );
@@ -127,7 +131,7 @@ export default function Analytics() {
                 )}
               </section>
 
-              <section className="card">
+              <section>
                 <div>
                   <h2 className="text-base font-semibold tracking-tight text-neutral-900">Coverage</h2>
                   <p className="mt-0.5 text-xs text-neutral-500">Accuracy by focus, strongest to weakest</p>
@@ -142,7 +146,7 @@ export default function Analytics() {
                         title: item.fullLabel ?? undefined,
                         detail: `${item.total} questions · ${item.tests} ${item.tests === 1 ? 'test' : 'tests'}`,
                         accuracy: item.accuracy,
-                        tone: item.weakest ? ('warning' as const) : ('action' as const),
+                        tone: item.weakest ? ('warning' as const) : ('ink' as const),
                       }))}
                     />
                   </div>

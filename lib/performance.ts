@@ -81,10 +81,23 @@ function formatDateLabel(timestamp: number): string {
 
 /** The full attempt history as a trend series, in the order time happened. */
 export function buildTrendPoints(attempts: QuizAttempt[]): TrendPoint[] {
-  return chronologicalAttempts(attempts).map((attempt) => ({
-    timestamp: attempt.timestamp,
-    dateLabel: formatDateLabel(attempt.timestamp),
-    score: attemptScore(attempt),
+  // Deslop P4 (SS6.05): aggregate repeated same-day tests before
+  // plotting — per-test points on one date flattened the line into a
+  // synthetic dotted run and duplicated the x labels. A day's point is
+  // its question-weighted accuracy; its timestamp is the day's last test.
+  const byDay = new Map<string, { timestamp: number; correct: number; total: number }>();
+  for (const attempt of chronologicalAttempts(attempts)) {
+    const label = formatDateLabel(attempt.timestamp);
+    const day = byDay.get(label) ?? { timestamp: attempt.timestamp, correct: 0, total: 0 };
+    day.timestamp = attempt.timestamp;
+    day.correct += attempt.correct;
+    day.total += attempt.total;
+    byDay.set(label, day);
+  }
+  return [...byDay.entries()].map(([dateLabel, day]) => ({
+    timestamp: day.timestamp,
+    dateLabel,
+    score: day.total > 0 ? Math.round((day.correct / day.total) * 100) : 0,
   }));
 }
 

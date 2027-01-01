@@ -16,7 +16,10 @@ export interface RankedBarRow {
   title?: string;
   detail: string;
   accuracy: number;
-  tone: 'action' | 'warning';
+  tone: 'action' | 'warning' | 'ink';
+  /** Optional next action for the row (Deslop SS6.02: every focus row
+   *  carries the study action its number implies). */
+  action?: { label: string; href: string };
 }
 
 export function RankedBarList({ rows }: { rows: RankedBarRow[] }) {
@@ -30,10 +33,20 @@ export function RankedBarList({ rows }: { rows: RankedBarRow[] }) {
               {row.accuracy}%
             </span>
           </div>
-          <p className="mt-0.5 text-caption text-text-subtle">{row.detail}</p>
+          <div className="mt-0.5 flex items-baseline justify-between gap-4">
+            <p className="text-caption text-text-subtle">{row.detail}</p>
+            {row.action && (
+              <a
+                href={row.action.href}
+                className="shrink-0 text-caption font-semibold text-action-deep underline decoration-action/40 underline-offset-4 transition-colors hover:text-action"
+              >
+                {row.action.label}
+              </a>
+            )}
+          </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200/70">
             <div
-              className={`h-full rounded-full ${row.tone === 'warning' ? 'bg-amber-500' : 'bg-action'}`}
+              className={`h-full rounded-full ${row.tone === 'warning' ? 'bg-amber-500' : row.tone === 'ink' ? 'bg-ink' : 'bg-action'}`}
               style={{ width: `${row.accuracy}%` }}
             />
           </div>
