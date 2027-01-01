@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { XMarkIcon, PlayIcon, MicrophoneIcon } from '@heroicons/react/24/outline';
@@ -49,12 +48,6 @@ interface FaceSegment {
 
 export default function FloatingAvatar() {
   const [expanded, setExpanded] = useState(false);
-  const THUMB_SIZE = 64;
-  const [thumbPos, setThumbPos] = useState({ x: 300, y: 48 });
-
-  useEffect(() => {
-    setThumbPos({ x: window.innerWidth - THUMB_SIZE - 48, y: 48 });
-  }, []);
   const videoSrc = '/clea1-avatar-720p.mp4';
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -280,6 +273,7 @@ export default function FloatingAvatar() {
   };
   const avatarSurfaceGenRef = useRef(0);
   const [avatarCapMessage, setAvatarCapMessage] = useState<string | null>(null);
+  const [availableMinutes, setAvailableMinutes] = useState<number | null>(null);
 
   const beginAvatarSession = async () => {
     if (!FLASHHEAD_URL) return; // voice-only surface: nothing to meter
@@ -306,8 +300,14 @@ export default function FloatingAvatar() {
         return; // at cap: the face never starts; text + voice keep working
       }
       if (res.ok) {
-        const data = (await res.json().catch(() => null)) as { sessionId?: string } | null;
+        const data = (await res.json().catch(() => null)) as {
+          sessionId?: string;
+          state?: { availableMinutes?: number };
+        } | null;
         sessionId = data?.sessionId ?? null;
+        if (typeof data?.state?.availableMinutes === 'number') {
+          setAvailableMinutes(Math.floor(data.state.availableMinutes));
+        }
       }
     } catch { /* metering unreachable — fail closed below via connectFace */ }
     if (gen !== avatarSurfaceGenRef.current) {
@@ -546,15 +546,6 @@ export default function FloatingAvatar() {
     }
   };
 
-  const runTtsStream = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const text = window.prompt('Text for Clea to say:', 'Hello, welcome back to Ugent. Ready to study?');
-    if (text) {
-      interruptSpeech();
-      enqueueSpeech(text);
-    }
-  };
-
   const {
     messages,
     status,
@@ -747,6 +738,13 @@ export default function FloatingAvatar() {
     if (expanded && voiceSurface !== 'avatar') setExpanded(false);
   }, [expanded, voiceSurface]);
 
+  // The rail presence entry (Sidebar) is the Live door now: claiming the
+  // avatar surface there must open the tile here, docked in the
+  // conversation slot — the floating round launcher is retired.
+  useEffect(() => {
+    if (!expanded && voiceSurface === 'avatar') setExpanded(true);
+  }, [expanded, voiceSurface]);
+
   // The contained tile renders into the conversation surface's slot
   // (components/CleaChat renders it while the avatar owns the surface).
   // The slot can mount a render after the thumb click that claimed the
@@ -776,84 +774,7 @@ export default function FloatingAvatar() {
     };
   }, [expanded, tileSlot]);
 
-  // Thumbnail is itself a <button>, so `closest('button')` would always match
-  // and block dragging — track movement distance instead and let onClick
-  // check draggedRef to tell a real drag from a plain click.
-  const draggedRef = useRef(false);
-
-  const clampThumbPos = (x: number, y: number) => ({
-    x: Math.min(Math.max(x, 0), window.innerWidth - THUMB_SIZE),
-    y: Math.min(Math.max(y, 0), window.innerHeight - THUMB_SIZE),
-  });
-
-  const handleThumbDragStart = (e: React.MouseEvent) => {
-    draggedRef.current = false;
-    dragRef.current = { startX: e.clientX, startY: e.clientY, posX: thumbPos.x, posY: thumbPos.y };
-    const onMove = (ev: MouseEvent) => {
-      if (!dragRef.current) return;
-      if (Math.abs(ev.clientX - dragRef.current.startX) > 3 || Math.abs(ev.clientY - dragRef.current.startY) > 3) {
-        draggedRef.current = true;
-      }
-      setThumbPos(
-        clampThumbPos(
-          dragRef.current.posX + ev.clientX - dragRef.current.startX,
-          dragRef.current.posY + (ev.clientY - dragRef.current.startY),
-        ),
-      );
-    };
-    const onUp = () => {
-      dragRef.current = null;
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-  };
-
-  const handleThumbTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    draggedRef.current = false;
-    dragRef.current = { startX: t.clientX, startY: t.clientY, posX: thumbPos.x, posY: thumbPos.y };
-    const onMove = (ev: TouchEvent) => {
-      if (!dragRef.current) return;
-      if (Math.abs(ev.touches[0].clientX - dragRef.current.startX) > 3 || Math.abs(ev.touches[0].clientY - dragRef.current.startY) > 3) {
-        draggedRef.current = true;
-      }
-      setThumbPos(
-        clampThumbPos(
-          dragRef.current.posX + ev.touches[0].clientX - dragRef.current.startX,
-          dragRef.current.posY + (ev.touches[0].clientY - dragRef.current.startY),
-        ),
-      );
-    };
-    const onEnd = () => {
-      dragRef.current = null;
-      document.removeEventListener('touchmove', onMove);
-      document.removeEventListener('touchend', onEnd);
-    };
-    document.addEventListener('touchmove', onMove);
-    document.addEventListener('touchend', onEnd);
-  };
-
-  if (!expanded) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          if (draggedRef.current) return;
-          setExpanded(true);
-          setVoiceSurface('avatar');
-        }}
-        onMouseDown={handleThumbDragStart}
-        onTouchStart={handleThumbTouchStart}
-        aria-label="Open Clea avatar"
-        style={{ left: thumbPos.x, top: thumbPos.y }}
-        className="fixed z-50 hidden h-16 w-16 cursor-grab touch-none select-none overflow-hidden rounded-full border-2 border-white shadow-lg transition hover:scale-105 active:cursor-grabbing lg:block"
-      >
-        <Image src="/clea1-avatar-photo.png" alt="Clea" width={64} height={64} className="h-full w-full object-cover" draggable={false} />
-      </button>
-    );
-  }
+  if (!expanded) return null;
 
   // The expanded surface is a CONTAINED TILE (Ruling 8): it renders into
   // the conversation's slot (widget panel or /clea page) with the
@@ -872,6 +793,7 @@ export default function FloatingAvatar() {
       <AvatarTile
         phase={tilePhase}
         capMessage={avatarCapMessage}
+        minutesRemaining={availableMinutes}
         notice={faceNotice}
         controls={
           <>
@@ -892,6 +814,7 @@ export default function FloatingAvatar() {
               onClick={replayLast}
               disabled={loading || !lastSpokenTextRef.current}
               aria-label="Replay last reply"
+              title="Replay last reply"
               className="absolute bottom-2 left-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 disabled:opacity-50"
             >
               <PlayIcon className="h-4 w-4" />
@@ -905,20 +828,12 @@ export default function FloatingAvatar() {
               disabled={micModelLoading}
               aria-label={micModelLoading ? 'Loading voice model' : micActive ? 'Stop listening' : 'Start listening'}
               aria-pressed={micActive}
-              className={`absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full text-white transition disabled:cursor-wait disabled:opacity-50 ${
+              className={`absolute bottom-2 right-2 flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold text-white transition disabled:cursor-wait disabled:opacity-50 ${
                 micActive ? 'bg-action' : 'bg-black/50 hover:bg-black/70'
               }`}
             >
-              <MicrophoneIcon className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={runTtsStream}
-              disabled={loading}
-              aria-label="Speak custom text (dev test)"
-              className="absolute bottom-2 left-11 flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white transition hover:bg-black/70 disabled:opacity-50"
-            >
-              <PlayIcon className="h-4 w-4 rotate-90" />
+              <MicrophoneIcon className="h-4 w-4" strokeWidth={1.75} />
+              {micModelLoading ? 'Loading' : micActive ? 'Listening' : 'Listen'}
             </button>
           </>
         }

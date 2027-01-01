@@ -29,13 +29,32 @@ export interface AvatarTileProps {
   children: ReactNode;
   /** Tile controls (close / replay / mic) rendered by FloatingAvatar. */
   controls?: ReactNode;
+  /** Minutes left for live sessions, from the meter's start response. */
+  minutesRemaining?: number | null;
 }
 
-export function AvatarTile({ phase, capMessage, notice, children, controls }: AvatarTileProps) {
+export function AvatarTile({ phase, capMessage, notice, children, controls, minutesRemaining }: AvatarTileProps) {
   const capped = phase === 'capped';
+  // State by treatment (Deslop SS6.15): a still frame is idle; the accent
+  // ring is listening; a softened accent ring is speaking. The caption
+  // below the media names the phase for anyone who cannot see the ring.
+  const frameRing =
+    phase === 'listening'
+      ? ' ring-2 ring-action'
+      : phase === 'speaking'
+        ? ' ring-2 ring-action/50'
+        : '';
   return (
     <div data-testid="avatar-tile" className="mx-auto w-full max-w-[300px]">
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-neutral-800 shadow-float">
+      <div className="mb-2 flex items-baseline justify-between">
+        <p className="text-sm font-semibold text-ink">
+          Clea <span className="font-medium text-text-muted">· Live</span>
+        </p>
+        {typeof minutesRemaining === 'number' && (
+          <p className="text-micro tabular-nums text-text-muted">{minutesRemaining} min left</p>
+        )}
+      </div>
+      <div className={`relative aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-neutral-800 shadow-float${frameRing}`}>
         {children}
         {capped && (
           <div

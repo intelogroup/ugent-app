@@ -3,7 +3,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   BoltIcon,
-  ChatBubbleOvalLeftEllipsisIcon,
   CheckIcon,
   ClipboardIcon,
   EyeIcon,
@@ -275,6 +274,7 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
       onClick={toggleMic}
       disabled={micModelLoading}
       aria-label={micModelLoading ? 'Loading voice model' : micActive ? 'Stop visual microphone' : 'Start visual microphone'}
+      title={micActive ? 'Stop dictation' : 'Dictate with your voice'}
       aria-pressed={micActive}
       className={`${compact ? 'h-9 w-9' : 'h-11 w-11'} flex shrink-0 items-center justify-center rounded-full transition focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${
         micActive
@@ -316,7 +316,7 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
   const header = (
     <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
       <div className="flex items-center gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">C</div>
+        <img src="/clea2-avatar-photo.png" alt="" className="h-8 w-8 rounded-full object-cover" />
         <div>
           <h2 className="text-sm font-semibold text-ink">Clea</h2>
           <p className="text-xs text-text-muted">Study Assistant</p>
@@ -388,7 +388,7 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
   );
 
   const messageList = (
-    <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto bg-neutral-100 p-4" aria-live="polite">
+    <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto bg-background-primary p-4" aria-live="polite">
       {messages.map((message, index) => {
         const isUser = message.role === 'user';
         const text = getMessageText(message);
@@ -402,7 +402,7 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
           <div className={`mt-1.5 flex items-center gap-1 ${isUser ? 'justify-end' : 'justify-start'}`}>
             {/* Only the icons fade — a badge inside the dimmed group
                 inherits its opacity and is unreadable at rest. */}
-            <span className={`flex gap-1 ${isUser ? 'opacity-60' : 'opacity-40'} transition-opacity hover:opacity-100`}>
+            <span className={`flex gap-1 ${justCopied ? 'opacity-100' : 'opacity-0'} transition-opacity group-hover:opacity-100 group-focus-within:opacity-100`}>
               <button
                 type="button"
                 onClick={() => copyMessage(message, msgKey)}
@@ -457,7 +457,7 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
         );
         if (isUser) {
           return (
-            <div key={msgKey} className="flex justify-end">
+            <div key={msgKey} className="group flex justify-end">
               <div className="max-w-[85%] rounded-2xl rounded-br-md bg-neutral-200 px-3 py-2 text-sm leading-relaxed text-ink">
                 {textBody}
                 {actions}
@@ -466,13 +466,8 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
           );
         }
         return (
-          <div key={msgKey} className="flex justify-start gap-2.5">
-            <div
-              aria-hidden="true"
-              className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white"
-            >
-              C
-            </div>
+          <div key={msgKey} className="group flex justify-start gap-2.5">
+            <img src="/clea2-avatar-photo.png" alt="" aria-hidden="true" className="mt-0.5 h-7 w-7 shrink-0 rounded-full object-cover" />
             <div className="min-w-0 max-w-[85%] text-sm leading-relaxed text-ink-soft">
               {textBody}
               {verdicts.map((verdict, i) => (
@@ -492,14 +487,26 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
           </div>
         );
       })}
+      {messages.length <= 1 && status !== 'submitted' && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {['Quiz me on my weakest system', 'Explain my last miss', 'Show me a figure'].map((starter) => (
+            <button
+              key={starter}
+              type="button"
+              onClick={async () => {
+                const corrected = await quickCorrect(starter);
+                sendMessage({ text: corrected });
+              }}
+              className="pressable rounded-full border border-hairline bg-background-primary px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-sunken"
+            >
+              {starter}
+            </button>
+          ))}
+        </div>
+      )}
       {status === 'submitted' && (
         <div className="flex justify-start gap-2.5">
-          <div
-            aria-hidden="true"
-            className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-white"
-          >
-            C
-          </div>
+          <img src="/clea2-avatar-photo.png" alt="" aria-hidden="true" className="mt-0.5 h-7 w-7 shrink-0 rounded-full object-cover" />
           <p className="text-sm leading-relaxed text-text-muted">Clea is thinking…</p>
         </div>
       )}
@@ -527,7 +534,11 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
           type="submit"
           disabled={!draft.trim()}
           aria-label="Send message"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-action text-white transition hover:bg-action-strong focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2 disabled:cursor-not-allowed ${
+            draft.trim()
+              ? 'bg-action text-white hover:bg-action-strong'
+              : 'bg-neutral-200 text-text-muted'
+          }`}
         >
           <PaperAirplaneIcon className="h-4 w-4" />
         </button>
@@ -600,9 +611,9 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
             type="button"
             onClick={() => setMode('chat')}
             aria-label="Open Clea study assistant"
-            className="group relative grid h-14 w-14 place-items-center rounded-full bg-ink text-white shadow-float transition duration-200 hover:-translate-y-0.5 hover:bg-ink-strong focus:outline-none focus:ring-2 focus:ring-ink focus:ring-offset-2"
+            className="group relative block h-14 w-14 overflow-hidden rounded-full shadow-float transition duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-ink focus:ring-offset-2 lg:hidden"
           >
-            <ChatBubbleOvalLeftEllipsisIcon className="relative h-6 w-6 stroke-2" />
+            <img src="/clea2-avatar-photo.png" alt="" className="h-full w-full object-cover" />
             {micActive && (
               <span
                 aria-hidden="true"
