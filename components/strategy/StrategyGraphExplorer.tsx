@@ -25,6 +25,7 @@ import {
   LABEL_DENSITY,
   LABEL_GRID_CELL_SIZE,
   LABEL_RENDERED_SIZE_THRESHOLD,
+  drawNodeHoverBackground,
   drawNodeLabelWithHalo,
   graphScopeText,
   planLabelPlacements,
@@ -424,7 +425,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
           size: edge.type === "SHARES_CONCEPT"
             ? Math.min(0.7 + Math.log2(edge.weight + 1) * 0.45, 3)
             : edge.type === "PREREQUISITE_FOR" ? 1.4 : 0.75,
-          color: edge.type === "PREREQUISITE_FOR" ? "#9A9893" : "#D4D2CD",
+          color: edge.type === "PREREQUISITE_FOR" ? "#71695A" : "#D9CFBB",
           type: edge.directed ? "arrow" : "line",
         };
 
@@ -461,9 +462,9 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
         renderer = new Sigma(displayGraph, containerRef.current, {
         allowInvalidContainer: false,
         defaultNodeColor: "#6B6B6B",
-        defaultEdgeColor: "#D4D2CD",
+        defaultEdgeColor: "#D9CFBB",
         edgeProgramClasses: { arrow: EdgeArrowProgram },
-        labelColor: { color: "#333333" },
+        labelColor: { color: "#101F3C" },
         labelFont: "Inter, ui-sans-serif, system-ui, sans-serif",
         labelSize: compactCanvas ? 10 : 12,
         labelWeight: "600",
@@ -476,6 +477,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
         labelGridCellSize: LABEL_GRID_CELL_SIZE,
         labelRenderedSizeThreshold: LABEL_RENDERED_SIZE_THRESHOLD,
         defaultDrawNodeLabel: drawNodeLabelWithHalo,
+        defaultDrawNodeHover: drawNodeHoverBackground,
         renderEdgeLabels: false,
         stagePadding: compactCanvas ? 64 : 54,
         minCameraRatio: 0.08,
@@ -612,7 +614,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
   }, [colorForNode, expandNode, explorerView, graphData.edges, maxSystemQuestions, nodeById, relationFilter, renderedNodeIds, selectedNodeId, systemIds]);
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white lg:min-h-0">
+    <div className="flex flex-1 flex-col overflow-hidden rounded-panel border border-hairline bg-background-primary lg:min-h-0">
       <div className="flex flex-col gap-3 border-b border-neutral-200 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative min-w-0 flex-1 lg:max-w-sm">
           <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -625,7 +627,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
             onFocus={() => setSearchOpen(true)}
             onBlur={() => setTimeout(() => setSearchOpen(false), 120)}
             placeholder="Search systems, diseases, drugs..."
-            className="h-9 w-full rounded-lg border border-neutral-200 bg-neutral-50 pl-9 pr-3 text-sm text-neutral-800 outline-none transition focus:border-cyan-700/40 focus:bg-white focus:ring-2 focus:ring-cyan-700/10"
+            className="h-9 w-full rounded-lg border border-neutral-200 bg-neutral-50 pl-9 pr-3 text-sm text-neutral-800 outline-none transition focus:border-action focus:bg-background-primary"
           />
           {searchOpen && searchResults.length > 0 && (
             <div className="absolute left-0 right-0 top-11 z-30 overflow-hidden rounded-lg border border-neutral-200 bg-white py-1 shadow-xl">
@@ -655,7 +657,7 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
               setNodeFilter(category);
               if (focusedSystemId) focusSystem(focusedSystemId, category, false);
             }}
-            className="h-9 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-600 outline-none focus:border-cyan-700/40"
+            className="h-9 rounded-lg border border-hairline bg-background-primary px-2.5 text-xs font-medium text-text-muted outline-none focus:border-action"
           >
             <option value="ALL">All categories</option>
             {Object.entries(NODE_STYLES).filter(([type]) => type !== "SYSTEM").map(([type, style]) => (
@@ -668,26 +670,12 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
             aria-label="Filter relationship"
             value={relationFilter}
             onChange={(event) => setRelationFilter(event.target.value as RelationFilter)}
-            className="h-9 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-600 outline-none focus:border-cyan-700/40"
+            className="h-9 rounded-lg border border-hairline bg-background-primary px-2.5 text-xs font-medium text-text-muted outline-none focus:border-action"
           >
             {Object.entries(RELATION_LABELS).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
-          <div className="flex h-9 items-center overflow-hidden rounded-lg border border-neutral-200 bg-white">
-            <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => rendererRef.current?.getCamera().animatedUnzoom()} className="grid h-full w-9 place-items-center text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800">
-              <MinusIcon className="h-4 w-4" />
-            </button>
-            <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => rendererRef.current?.getCamera().animatedZoom()} className="grid h-full w-9 place-items-center border-l border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800">
-              <PlusIcon className="h-4 w-4" />
-            </button>
-            <button type="button" title="Fit graph" aria-label="Fit graph" onClick={() => rendererRef.current?.getCamera().animatedReset()} className="grid h-full w-9 place-items-center border-l border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800">
-              <ArrowsPointingOutIcon className="h-4 w-4" />
-            </button>
-            <button type="button" title="Reset scene" aria-label="Reset scene" onClick={resetScene} className="grid h-full w-9 place-items-center border-l border-neutral-200 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800">
-              <ArrowPathIcon className="h-4 w-4" />
-            </button>
-          </div>
           <SegmentedControl
             ariaLabel="Explorer view"
             size="sm"
@@ -719,8 +707,23 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
       ) : (
       <div className="flex flex-1 flex-col xl:min-h-0">
       <div className="grid flex-1 xl:min-h-0 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="relative min-h-[560px] bg-[#FAF9F7] xl:min-h-0">
+        <div className="relative min-h-[560px] bg-background-secondary xl:min-h-0">
           <div ref={containerRef} className="absolute inset-0" aria-label="Interactive medical knowledge graph" />
+          {/* Zoom/reset as one vertical tool cluster on the canvas (SS6.06), each with a tooltip. */}
+          <div className="absolute right-4 top-4 z-20 flex flex-col overflow-hidden rounded-lg border border-hairline bg-background-primary shadow-card">
+            <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => rendererRef.current?.getCamera().animatedZoom()} className="grid h-9 w-9 place-items-center text-text-muted transition-colors hover:bg-sunken hover:text-ink">
+              <PlusIcon className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+            <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => rendererRef.current?.getCamera().animatedUnzoom()} className="grid h-9 w-9 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
+              <MinusIcon className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+            <button type="button" title="Fit graph" aria-label="Fit graph" onClick={() => rendererRef.current?.getCamera().animatedReset()} className="grid h-9 w-9 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
+              <ArrowsPointingOutIcon className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+            <button type="button" title="Reset view" aria-label="Reset view" onClick={resetScene} className="grid h-9 w-9 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
+              <ArrowPathIcon className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
           {(focusedSystemId || navigationHistory.length > 0) && (
             <div className="absolute left-4 top-4 z-20 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-1.5">
               <button
@@ -749,12 +752,12 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
             <button
               type="button"
               onClick={loadMoreSystemChildren}
-              className="absolute bottom-4 right-4 z-20 flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs font-semibold text-[#11224E] shadow-sm transition-colors hover:bg-cyan-50"
+              className="absolute bottom-4 right-4 z-20 flex h-8 items-center gap-1.5 rounded-lg border border-hairline bg-background-primary px-2.5 text-xs font-semibold text-ink shadow-card transition-colors hover:bg-sunken"
             >
               +{hiddenSystemChildrenCount} more, click to load
             </button>
           )}
-          <div className="pointer-events-none absolute bottom-4 left-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-neutral-200/80 bg-white/90 px-3 py-2 text-[10px] font-medium text-neutral-500 shadow-sm backdrop-blur-sm">
+          <div className="pointer-events-none absolute bottom-4 left-4 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-hairline bg-background-primary px-3 py-2 text-[10px] font-medium text-text-muted shadow-card sm:flex">
             {Object.entries(NODE_STYLES).slice(0, 6).map(([type, style]) => (
               <span key={type} className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: style.color }} />

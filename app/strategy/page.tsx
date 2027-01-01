@@ -1,10 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  AcademicCapIcon,
-  CircleStackIcon,
-} from "@heroicons/react/24/outline";
 import DashboardLayout from "@/components/DashboardLayout";
 import StrategyGraphExplorer from "@/components/strategy/StrategyGraphExplorer";
 import FlashcardsTab from "@/components/strategy/MemorizeTab";
@@ -79,7 +75,7 @@ export default function StrategyHub() {
           <div>
             <h1 className="font-display text-3xl font-semibold text-ink mb-2">Strategy Hub</h1>
             <p className="text-body text-text-muted">
-              Explore relationships in your question bank and reinforce them with drill cards.
+              Relationships in the question bank, and the drill cards that reinforce them.
             </p>
           </div>
 
@@ -88,24 +84,8 @@ export default function StrategyHub() {
             value={view}
             onChange={(next) => setView(next)}
             options={[
-              {
-                value: "graph",
-                label: (
-                  <span className="flex items-center gap-1.5">
-                    <CircleStackIcon className="w-3.5 h-3.5" />
-                    Explorer
-                  </span>
-                ),
-              },
-              {
-                value: "flashcards",
-                label: (
-                  <span className="flex items-center gap-1.5">
-                    <AcademicCapIcon className="w-3.5 h-3.5" />
-                    Drill Cards
-                  </span>
-                ),
-              },
+              { value: "graph", label: "Explorer" },
+              { value: "flashcards", label: "Drill Cards" },
             ]}
             className="flex-none"
           />
@@ -113,9 +93,9 @@ export default function StrategyHub() {
 
         {view === "graph" && (
           isLoading ? (
-            <div className="card p-8 text-center text-sm text-neutral-400">Loading explorer...</div>
+            <div className="p-8 text-center text-sm text-text-muted">Loading explorer…</div>
           ) : error ? (
-            <div className="card p-8 text-center text-sm text-rose-500">Error loading data: {error}</div>
+            <div className="p-8 text-center text-sm text-error">Error loading data: {error}</div>
           ) : (
             <div className="flex flex-1 flex-col lg:min-h-0">
               <StrategyGraphExplorer
@@ -128,9 +108,9 @@ export default function StrategyHub() {
 
         {view === "flashcards" && (
           isLoading ? (
-            <div className="card p-8 text-center text-sm text-neutral-400">Loading flashcards...</div>
+            <div className="p-8 text-center text-sm text-text-muted">Loading drill cards…</div>
           ) : error ? (
-            <div className="card p-8 text-center text-sm text-rose-500">Error loading data: {error}</div>
+            <div className="p-8 text-center text-sm text-error">Error loading data: {error}</div>
           ) : (
             <FlashcardsTab
               geneticsPairs={strategyData?.geneticsPairs || []}

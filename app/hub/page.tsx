@@ -79,10 +79,11 @@ export default function HubPage() {
       <div className={s.root}>
         <div className={s.top}>
           <h1 className={s.title}>Body hub</h1>
-          <p className={s.note}>Pick findings, mark what is absent, and watch the differential narrow.</p>
           <div className={s.topActions}>
-            <button className={s.link} aria-pressed={sex === 'male'} onClick={() => switchSex('male')}>Male</button>
-            <button className={s.link} aria-pressed={sex === 'female'} onClick={() => switchSex('female')}>Female</button>
+            <span className={s.seg} role="group" aria-label="Body">
+              <button aria-pressed={sex === 'male'} onClick={() => switchSex('male')}>Male</button>
+              <button aria-pressed={sex === 'female'} onClick={() => switchSex('female')}>Female</button>
+            </span>
             <button className={s.link} disabled={picks.length === 0} onClick={() => { setPicks([]); setExpanded(null); }}>Clear case</button>
           </div>
         </div>
@@ -105,6 +106,11 @@ export default function HubPage() {
 
               <div className={s.bodyCol}>
                 <BodyAvatar sex={sex} region={regionId} onRegion={(id) => { setRegionId(id); setQuery(''); }} />
+                <p className={s.matchCount} aria-live="polite">
+                  {picks.length
+                    ? `${inPlay.length} diagnoses still match`
+                    : `${ranked.length} diagnoses in the index`}
+                </p>
                 <button className={s.whole} aria-pressed={regionId === 'wholebody'} onClick={() => { setRegionId(regionId === 'wholebody' ? null : 'wholebody'); setQuery(''); }}>
                   Whole body
                 </button>
