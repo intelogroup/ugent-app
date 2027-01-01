@@ -138,7 +138,8 @@ export default function Analytics() {
                   <div className="mt-2">
                     <RankedBarList
                       rows={coverage.map((item) => ({
-                        name: item.name,
+                        name: item.label,
+                        title: item.fullLabel ?? undefined,
                         detail: `${item.total} questions · ${item.tests} ${item.tests === 1 ? 'test' : 'tests'}`,
                         accuracy: item.accuracy,
                         tone: item.weakest ? ('warning' as const) : ('action' as const),

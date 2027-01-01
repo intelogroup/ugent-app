@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import UgentLogo from '@/components/UgentLogo'
 import SocialProof from '@/components/SocialProof'
+import HeaderActions from '@/components/landing/HeaderActions'
 import HeroProduct from '@/components/landing/HeroProduct'
 import styles from './landing.module.css'
 
@@ -53,7 +54,7 @@ export default function Home() {
         </nav>
 
         <div className={styles.headerActions}>
-          <Link href="/auth/login" className={styles.signIn}>Sign in</Link>
+          <HeaderActions />
         </div>
       </header>
 

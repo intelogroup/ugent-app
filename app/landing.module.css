@@ -165,7 +165,10 @@
   .heroVisual { width: min(680px, 100%); margin: 20px auto 0; }
   .platformShowcase { grid-template-columns: 1fr; grid-template-areas: 'intro' 'preview' 'features'; gap: 42px; }
   .cleaSection { padding: 60px 42px; gap: 45px; }
-  .waveCard { right: -5px; }
+  /* Was right: -5px — a deliberate desktop-style overshoot (the card
+     hangs off the portrait by design at full width) that at tablet
+     widths only buys an off-canvas sliver and a clipped shadow. */
+  .waveCard { right: 0; }
 }
 
 @media (max-width: 760px) {
@@ -180,6 +183,10 @@
   .curriculumPreview { padding: 24px 18px; border-radius: 14px; }
   .previewBlocks > div { grid-template-columns: 72px minmax(0,1fr) auto; gap: 10px; }
   .cleaSection { width: min(100% - 32px, 1180px); padding: 54px 20px; grid-template-columns: 1fr; gap: 48px; border-radius: 28px; }
+  /* The halo is a fixed 380px disc; at phone width the section's
+     content box is ~318px, so the disc overhung both sides and was
+     held in only by the section's overflow: hidden. Sized to fit. */
+  .cleaHalo { width: 300px; height: 300px; }
   .cleaVisual { min-height: 390px; }
   .cleaPortrait { width: 280px; height: 340px; }
   .waveCard { right: 0; bottom: 25px; min-width: 220px; }

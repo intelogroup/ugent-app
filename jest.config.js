@@ -34,6 +34,8 @@ const customJestConfig = {
     '<rootDir>/__tests__/components/CurriculumPage.test.tsx',
     '<rootDir>/__tests__/components/LeaderboardPage.test.tsx',
     '<rootDir>/__tests__/components/LandingHero.test.tsx',
+    '<rootDir>/__tests__/components/HeaderActions.test.tsx',
+    '<rootDir>/__tests__/components/TestsPage.test.tsx',
     '<rootDir>/__tests__/lib/clea-agent-context.test.tsx',
     '<rootDir>/__tests__/lib/clea-tools.test.ts',
     '<rootDir>/__tests__/lib/clea-grading.test.ts',

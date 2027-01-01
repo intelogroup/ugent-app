@@ -1,5 +1,5 @@
 import type { QuizAttempt } from './quizAttempts';
-import { canonicalSubject, canonicalSystemLabel } from './taxonomy';
+import { canonicalLabelList } from './taxonomy';
 
 /**
  * Performance presentation builders — UI revamp Dashboard/Analytics PR
@@ -25,7 +25,16 @@ export interface TrendPoint {
 }
 
 export interface FocusRow {
+  /** The group's full canonical focus list, ", "-joined. */
   name: string;
+  /**
+   * The row's display label. A single-focus group shows its one label;
+   * a multi-focus group shows the primary label + "+N more" — the raw
+   * comma-joined stored string is never rendered as-is.
+   */
+  label: string;
+  /** The full focus list for a multi-focus group (title/expansion); null for single-focus. */
+  fullLabel: string | null;
   total: number;
   tests: number;
   accuracy: number;
@@ -85,17 +94,38 @@ interface Group {
   tests: number;
 }
 
-function groupKey(attempt: QuizAttempt): string {
-  if (attempt.system && attempt.system.trim()) return canonicalSystemLabel(attempt.system);
-  if (attempt.subject && attempt.subject.trim()) return canonicalSubject(attempt.subject);
-  return 'Mixed';
+/**
+ * The attempt's focus as a canonical label list. A test built from
+ * several filters stores them comma-joined in one field ("Hematology &
+ * Oncology,Hematology/Oncology,Renal,…") — that string is a LIST, not a
+ * label. Split it, canonicalize each part through the taxonomy
+ * vocabulary (variants the vocabulary maps dedupe to one entry), and
+ * group by the whole set: two attempts belong to the same group only
+ * when their focus sets are the same set. (A stored string whose parts
+ * all canonicalize to a single value therefore joins that value's
+ * group — the same focus, one bucket, instead of a second row with
+ * identical stats.)
+ */
+function focusParts(attempt: QuizAttempt): string[] {
+  if (attempt.system && attempt.system.trim()) {
+    return canonicalLabelList(attempt.system.split(','), 'system');
+  }
+  if (attempt.subject && attempt.subject.trim()) {
+    return canonicalLabelList(attempt.subject.split(','), 'subject');
+  }
+  return ['Mixed'];
 }
 
-function groupAttempts(attempts: QuizAttempt[]): Map<string, Group> {
-  const byGroup = new Map<string, Group>();
+interface GroupedFocus extends Group {
+  parts: string[];
+}
+
+function groupAttempts(attempts: QuizAttempt[]): Map<string, GroupedFocus> {
+  const byGroup = new Map<string, GroupedFocus>();
   for (const attempt of attempts) {
-    const key = groupKey(attempt);
-    const entry = byGroup.get(key) ?? { correct: 0, total: 0, tests: 0 };
+    const parts = focusParts(attempt);
+    const key = parts.join('\u0001');
+    const entry = byGroup.get(key) ?? { correct: 0, total: 0, tests: 0, parts };
     entry.correct += attempt.correct;
     entry.total += attempt.total;
     entry.tests += 1;
@@ -104,9 +134,11 @@ function groupAttempts(attempts: QuizAttempt[]): Map<string, Group> {
   return byGroup;
 }
 
-function toRows(byGroup: Map<string, Group>): FocusRow[] {
-  return [...byGroup.entries()].map(([name, { correct, total, tests }]) => ({
-    name,
+function toRows(byGroup: Map<string, GroupedFocus>): FocusRow[] {
+  return [...byGroup.values()].map(({ parts, correct, total, tests }) => ({
+    name: parts.join(', '),
+    label: parts.length > 1 ? `${parts[0]} +${parts.length - 1} more` : parts[0],
+    fullLabel: parts.length > 1 ? parts.join(', ') : null,
     total,
     tests,
     accuracy: total > 0 ? Math.round((correct / total) * 100) : 0,

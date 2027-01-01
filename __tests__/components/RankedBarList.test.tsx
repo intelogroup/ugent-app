@@ -26,6 +26,24 @@ describe('RankedBarList', () => {
     expect(screen.getByText('340 questions · 32 tests')).toBeInTheDocument();
   });
 
+  it('a shaped row name carries its full label set in the title attribute', () => {
+    render(
+      <RankedBarList
+        rows={[
+          {
+            name: 'Hematology & Oncology +3 more',
+            title: 'Hematology & Oncology, Neurology, Renal, Respiratory',
+            detail: '10 questions · 1 test',
+            accuracy: 50,
+            tone: 'action',
+          },
+        ]}
+      />,
+    );
+    const name = screen.getByText('Hematology & Oncology +3 more');
+    expect(name).toHaveAttribute('title', 'Hematology & Oncology, Neurology, Renal, Respiratory');
+  });
+
   it('bar color encodes only the tone: action accent vs warning amber', () => {
     const { container } = render(
       <RankedBarList
