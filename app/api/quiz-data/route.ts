@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { queryQuestions } from '@/lib/qbank';
-import { canonicalLabelList } from '@/lib/taxonomy';
+import { canonicalLabel, canonicalLabelList } from '@/lib/taxonomy';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +30,10 @@ export async function GET(request: NextRequest) {
 
     const subjects = new Set<string>();
     const systems = new Set<string>();
+    // Deslop P2 (SS6.03): every filter option carries its question count,
+    // counted against the same canonical labels the lists are built from.
+    const subjectCounts = new Map<string, number>();
+    const systemCounts = new Map<string, number>();
     const windowSize = 1000;
     for (let start = 0; ; start += windowSize) {
       let q = supabase.from('questions').select('subject, system').neq('correct_answer', '');
@@ -37,8 +41,16 @@ export async function GET(request: NextRequest) {
       const { data: rows } = await q.range(start, start + windowSize - 1);
       const batch = rows ?? [];
       for (const row of batch) {
-        if (row.subject) subjects.add(row.subject);
-        if (row.system) systems.add(row.system);
+        if (row.subject) {
+          subjects.add(row.subject);
+          const label = canonicalLabel(row.subject, 'subject');
+          subjectCounts.set(label, (subjectCounts.get(label) ?? 0) + 1);
+        }
+        if (row.system) {
+          systems.add(row.system);
+          const label = canonicalLabel(row.system, 'system');
+          systemCounts.set(label, (systemCounts.get(label) ?? 0) + 1);
+        }
       }
       if (batch.length < windowSize) break;
     }
@@ -51,6 +63,8 @@ export async function GET(request: NextRequest) {
         // expands a chosen label back to every stored spelling.
         subjects: canonicalLabelList(subjects, 'subject'),
         systems: canonicalLabelList(systems, 'system'),
+        subjectCounts: Object.fromEntries(subjectCounts),
+        systemCounts: Object.fromEntries(systemCounts),
         total: total ?? 0,
       },
       { headers: { 'Cache-Control': 's-maxage=300, stale-while-revalidate=3600' } }

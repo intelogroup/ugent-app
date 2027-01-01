@@ -3,12 +3,14 @@
 import DashboardLayout from '@/components/DashboardLayout';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckIcon, MinusIcon, PlusIcon } from '@heroicons/react/24/solid';
+import { CheckIcon, MinusIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { Button, SegmentedControl } from '@/components/ui';
 
 interface Filters {
   subjects: string[];
   systems: string[];
+  subjectCounts?: Record<string, number>;
+  systemCounts?: Record<string, number>;
   total: number;
 }
 
@@ -27,6 +29,7 @@ export default function CreateTest() {
   const [mode, setMode] = useState<Mode>('timed');
   const [countPreset, setCountPreset] = useState<CountPreset>('40');
   const [questionCount, setQuestionCount] = useState(MODE_DEFAULT_COUNT.timed);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     fetch('/api/quiz-data?mode=filters')
@@ -81,8 +84,8 @@ export default function CreateTest() {
       <DashboardLayout>
         <div className="flex min-h-[60vh] items-center justify-center">
           <div className="text-center">
-            <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-[#11224E]/25 border-t-[#11224E]" />
-            <p className="text-sm text-neutral-500">Loading question bank</p>
+            <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-ink/25 border-t-ink" />
+            <p className="text-sm text-text-muted">Loading question bank</p>
           </div>
         </div>
       </DashboardLayout>
@@ -91,152 +94,192 @@ export default function CreateTest() {
 
   // Filters arrive canonicalized from lib/taxonomy.ts (via the quiz-data
   // filters route) — one label per subject/system, rendered verbatim.
-  const tileClass = (isSelected: boolean) =>
-    `pressable group flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold ${
-      isSelected
-        ? 'border-action/50 bg-action-tint text-ink shadow-card'
-        : 'border-white/80 bg-white/45 text-neutral-700 hover:border-neutral-200 hover:bg-white/80'
-    }`;
-  const checkClass = (isSelected: boolean) =>
-    `grid h-4 w-4 flex-shrink-0 place-items-center rounded-[5px] border ${
-      isSelected ? 'border-action bg-action' : 'border-neutral-300 bg-white/60 group-hover:border-neutral-400'
-    }`;
+  // Deslop P2 (SS6.03): the builder is three zones on canvas — recipe,
+  // ruled filter lists with counts, sticky summary. No glass, no
+  // checkbox wall, no floating "filters selected" pill: the selection
+  // state lives in the summary and the sticky Start bar only.
+  const needle = query.trim().toLowerCase();
+  const visibleSubjects = needle
+    ? filters.subjects.filter((s) => s.toLowerCase().includes(needle))
+    : filters.subjects;
+  const visibleSystems = needle
+    ? filters.systems.filter((s) => s.toLowerCase().includes(needle))
+    : filters.systems;
+
+  const summaryScope = [
+    selectedSubjects.length === 1 ? selectedSubjects[0] : null,
+    selectedSystems.length === 1 ? selectedSystems[0] : null,
+  ].filter(Boolean).join(' · ') || 'Mixed';
+
+  const renderRow = (
+    name: string,
+    count: number | undefined,
+    isSelected: boolean,
+    onToggle: (name: string) => void
+  ) => (
+    <button
+      key={name}
+      type="button"
+      onClick={() => onToggle(name)}
+      aria-pressed={isSelected}
+      className={`pressable flex min-h-12 w-full items-center gap-3 px-2 text-left transition-colors duration-100 ${
+        isSelected ? 'bg-action-tint' : 'hover:bg-sunken'
+      }`}
+    >
+      <span
+        className={`grid h-5 w-5 flex-shrink-0 place-items-center rounded-md border ${
+          isSelected ? 'border-action bg-action' : 'border-neutral-300 bg-background-primary'
+        }`}
+      >
+        {isSelected && <CheckIcon className="h-4 w-4 text-white" strokeWidth={2} />}
+      </span>
+      <span className="text-sm font-medium text-ink">{name}</span>
+      {typeof count === 'number' && (
+        <span className="ml-auto text-micro tabular-nums text-text-muted">
+          {count.toLocaleString()}
+        </span>
+      )}
+    </button>
+  );
+
+  const filterGroup = (
+    title: string,
+    caption: string,
+    names: string[],
+    counts: Record<string, number> | undefined,
+    selected: string[],
+    onToggle: (name: string) => void,
+    onClear: () => void
+  ) => (
+    <section>
+      <div className="mb-1 flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight text-ink">{title}</h2>
+          <p className="mt-0.5 text-xs text-text-muted">{caption}</p>
+        </div>
+        {selected.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={onClear}>Clear</Button>
+        )}
+      </div>
+      <div className="divide-y divide-hairline border-y border-hairline">
+        {names.length === 0 ? (
+          <p className="px-2 py-4 text-sm text-text-muted">No matches for “{query}”.</p>
+        ) : (
+          names.map((name) => renderRow(name, counts?.[name], selected.includes(name), onToggle))
+        )}
+      </div>
+    </section>
+  );
 
   return (
     <DashboardLayout>
-      <form onSubmit={handleCreateTest} className="workspace-page">
+      <form onSubmit={handleCreateTest} className="workspace-page pb-24 lg:pb-0">
         <header className="workspace-header">
           <div>
             <p className="workspace-eyebrow">Question bank</p>
             <h1 className="workspace-title">Build a test</h1>
             <p className="workspace-subtitle">Choose any subjects and systems, or leave both open for a mixed set from {filters.total.toLocaleString()} questions.</p>
           </div>
-          <p className="rounded-full border border-white/80 bg-white/55 px-3 py-1.5 text-xs font-semibold text-neutral-600 shadow-sm backdrop-blur-md">
-            {selectedSubjects.length + selectedSystems.length} filters selected
-          </p>
         </header>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="glass-panel overflow-hidden rounded-[22px]">
-            <section className="p-4 sm:p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight text-neutral-900">Subject</h2>
-                  <p className="mt-0.5 text-xs text-neutral-500">Discipline or foundational science</p>
+        <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)_300px]">
+          {/* Zone 1 — the recipe: mode, count, time define the test. */}
+          <div className="lg:sticky lg:top-0 lg:self-start">
+            <p className="text-micro font-semibold uppercase text-text-muted">Test recipe</p>
+            <div className="mt-4">
+              <span className="mb-2 block text-xs font-semibold text-text-muted">Mode</span>
+              <SegmentedControl<Mode>
+                ariaLabel="Test mode"
+                value={mode}
+                onChange={selectMode}
+                options={[
+                  { value: 'timed', label: 'Timed', description: 'Exam pace · countdown' },
+                  { value: 'tutor', label: 'Tutor', description: 'Practice pace · elapsed' },
+                ]}
+              />
+            </div>
+            <div className="mt-5">
+              <span className="mb-2 block text-xs font-semibold text-text-muted">Questions</span>
+              <SegmentedControl<CountPreset>
+                ariaLabel="Question count"
+                size="sm"
+                value={countPreset}
+                onChange={selectCountPreset}
+                options={[
+                  { value: '10', label: '10' },
+                  { value: '20', label: '20' },
+                  { value: '40', label: '40' },
+                  { value: 'custom', label: 'Custom' },
+                ]}
+              />
+              {countPreset === 'custom' && (
+                <div className="mt-3 flex h-11 items-center rounded-lg bg-background-primary p-1 shadow-card">
+                  <button type="button" aria-label="Remove one question" onClick={() => editCustomCount(Math.max(1, questionCount - 1))} className="pressable grid h-9 w-9 place-items-center rounded-lg text-text-muted hover:bg-sunken">
+                    <MinusIcon className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                  <input
+                    aria-label="Number of questions"
+                    type="number"
+                    value={questionCount}
+                    onChange={(e) => editCustomCount(Number(e.target.value))}
+                    min={1}
+                    max={100}
+                    className="min-w-0 flex-1 bg-transparent text-center text-sm font-bold text-ink outline-none"
+                  />
+                  <button type="button" aria-label="Add one question" onClick={() => editCustomCount(Math.min(100, questionCount + 1))} className="pressable grid h-9 w-9 place-items-center rounded-lg text-text-muted hover:bg-sunken">
+                    <PlusIcon className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
                 </div>
-                {selectedSubjects.length > 0 && <Button variant="ghost" size="sm" onClick={() => setSelectedSubjects([])}>Clear</Button>}
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                  {filters.subjects.map((subject) => {
-                    const isSelected = selectedSubjects.includes(subject);
-                    return (
-                      <button
-                        key={subject}
-                        type="button"
-                        onClick={() => toggleSubject(subject)}
-                        aria-pressed={isSelected}
-                        className={tileClass(isSelected)}
-                      >
-                          <span className={checkClass(isSelected)}>
-                            {isSelected && <CheckIcon className="w-3 h-3 text-white" />}
-                          </span>
-                          <span>{subject}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-            </section>
-
-            <section className="border-t border-white/80 p-4 sm:p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight text-neutral-900">Organ system</h2>
-                  <p className="mt-0.5 text-xs text-neutral-500">Clinical system focus</p>
-                </div>
-                {selectedSystems.length > 0 && <Button variant="ghost" size="sm" onClick={() => setSelectedSystems([])}>Clear</Button>}
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                  {filters.systems.map((system) => {
-                    const isSelected = selectedSystems.includes(system);
-                    return (
-                      <button
-                        key={system}
-                        type="button"
-                        onClick={() => toggleSystem(system)}
-                        aria-pressed={isSelected}
-                        className={tileClass(isSelected)}
-                      >
-                          <span className={checkClass(isSelected)}>
-                            {isSelected && <CheckIcon className="w-3 h-3 text-white" />}
-                          </span>
-                          <span>{system}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-            </section>
+              )}
+            </div>
+            <p className="mt-5 text-sm text-text-muted">
+              {mode === 'timed' ? 'Time budget' : 'Estimated time'}:{' '}
+              <span className="font-semibold tabular-nums text-ink">{estimatedMinutes} min</span>
+            </p>
           </div>
 
-          <aside className="lg:sticky lg:top-0 lg:self-start">
-            <div className="glass-panel rounded-[22px] p-5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-400">Test setup</p>
-              <div className="mt-5">
-                <span className="mb-2 block text-xs font-semibold text-neutral-600">Mode</span>
-                <SegmentedControl<Mode>
-                  ariaLabel="Test mode"
-                  value={mode}
-                  onChange={selectMode}
-                  options={[
-                    { value: 'timed', label: 'Timed', description: 'Exam pace · countdown' },
-                    { value: 'tutor', label: 'Tutor', description: 'Practice pace · elapsed' },
-                  ]}
-                />
-              </div>
-              <div className="mt-5">
-                <span className="mb-2 block text-xs font-semibold text-neutral-600">Questions</span>
-                <SegmentedControl<CountPreset>
-                  ariaLabel="Question count"
-                  size="sm"
-                  value={countPreset}
-                  onChange={selectCountPreset}
-                  options={[
-                    { value: '10', label: '10' },
-                    { value: '20', label: '20' },
-                    { value: '40', label: '40' },
-                    { value: 'custom', label: 'Custom' },
-                  ]}
-                />
-                {countPreset === 'custom' && (
-                  <div className="mt-3 flex h-11 items-center rounded-xl border border-white/80 bg-white/55 p-1 shadow-sm">
-                    <button type="button" aria-label="Remove one question" onClick={() => editCustomCount(Math.max(1, questionCount - 1))} className="pressable grid h-9 w-9 place-items-center rounded-lg text-neutral-500 hover:bg-white">
-                      <MinusIcon className="h-3.5 w-3.5" />
-                    </button>
-                    <input
-                      aria-label="Number of questions"
-                      type="number"
-                      value={questionCount}
-                      onChange={(e) => editCustomCount(Number(e.target.value))}
-                      min={1}
-                      max={100}
-                      className="min-w-0 flex-1 bg-transparent text-center text-sm font-bold text-neutral-900 outline-none"
-                    />
-                    <button type="button" aria-label="Add one question" onClick={() => editCustomCount(Math.min(100, questionCount + 1))} className="pressable grid h-9 w-9 place-items-center rounded-lg text-neutral-500 hover:bg-white">
-                      <PlusIcon className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
-              <dl className="my-5 space-y-3 border-y border-white/80 py-4 text-xs">
-                <div className="flex items-start justify-between gap-3"><dt className="text-neutral-500">Subject</dt><dd className="max-w-[170px] text-right font-semibold text-neutral-800">{selectedSubjects.length === 0 ? 'Mixed' : selectedSubjects.length === 1 ? selectedSubjects[0] : `${selectedSubjects.length} selected`}</dd></div>
-                <div className="flex items-start justify-between gap-3"><dt className="text-neutral-500">System</dt><dd className="max-w-[170px] text-right font-semibold text-neutral-800">{selectedSystems.length === 0 ? 'Mixed' : selectedSystems.length === 1 ? selectedSystems[0] : `${selectedSystems.length} selected`}</dd></div>
-                <div className="flex items-center justify-between"><dt className="text-neutral-500">Mode</dt><dd className="font-semibold text-neutral-800">{mode === 'timed' ? 'Timed' : 'Tutor'}</dd></div>
-                <div className="flex items-center justify-between"><dt className="text-neutral-500">{mode === 'timed' ? 'Time budget' : 'Estimated time'}</dt><dd className="font-semibold text-neutral-800">{estimatedMinutes} min</dd></div>
+          {/* Zone 2 — filters as ruled lists with counts. */}
+          <div className="space-y-8">
+            <div>
+              <label htmlFor="filter-search" className="mb-2 block text-xs font-semibold text-text-muted">
+                Search subjects and systems
+              </label>
+              <input
+                id="filter-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="e.g. Cardiology"
+                className="h-11 w-full rounded-lg border border-hairline bg-background-primary px-3 text-sm text-ink outline-none placeholder:text-text-subtle focus:border-action"
+              />
+            </div>
+            {filterGroup('Subject', 'Discipline or foundational science', visibleSubjects, filters.subjectCounts, selectedSubjects, toggleSubject, () => setSelectedSubjects([]))}
+            {filterGroup('Organ system', 'Clinical system focus', visibleSystems, filters.systemCounts, selectedSystems, toggleSystem, () => setSelectedSystems([]))}
+          </div>
+
+          {/* Zone 3 — live summary + Start, sticky on desktop. */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-0 rounded-2xl bg-background-primary p-5 shadow-card">
+              <p className="text-micro font-semibold uppercase text-text-muted">Summary</p>
+              <dl className="my-5 space-y-3 border-y border-hairline py-4 text-xs">
+                <div className="flex items-start justify-between gap-3"><dt className="text-text-muted">Subject</dt><dd className="max-w-[170px] text-right font-semibold text-ink">{selectedSubjects.length === 0 ? 'Mixed' : selectedSubjects.length === 1 ? selectedSubjects[0] : `${selectedSubjects.length} selected`}</dd></div>
+                <div className="flex items-start justify-between gap-3"><dt className="text-text-muted">System</dt><dd className="max-w-[170px] text-right font-semibold text-ink">{selectedSystems.length === 0 ? 'Mixed' : selectedSystems.length === 1 ? selectedSystems[0] : `${selectedSystems.length} selected`}</dd></div>
+                <div className="flex items-center justify-between"><dt className="text-text-muted">Mode</dt><dd className="font-semibold text-ink">{mode === 'timed' ? 'Timed' : 'Tutor'}</dd></div>
+                <div className="flex items-center justify-between"><dt className="text-text-muted">{mode === 'timed' ? 'Time budget' : 'Estimated time'}</dt><dd className="font-semibold tabular-nums text-ink">{estimatedMinutes} min</dd></div>
               </dl>
               <Button type="submit" className="w-full">
                 Start · {questionCount} questions, ~{estimatedMinutes} min
               </Button>
             </div>
           </aside>
+        </div>
+
+        {/* Phone: the summary collapses to one line above a sticky Start bar. */}
+        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-hairline bg-background-primary px-4 py-3 lg:hidden">
+          <p className="min-w-0 flex-1 truncate text-sm text-text-muted">
+            {summaryScope} · <span className="font-semibold tabular-nums text-ink">{questionCount} Q · {estimatedMinutes} min</span>
+          </p>
+          <Button type="submit">Start</Button>
         </div>
       </form>
     </DashboardLayout>
