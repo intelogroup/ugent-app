@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRightIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import DashboardLayout from '@/components/DashboardLayout';
+import { Chip } from '@/components/ui';
 import type { SystemDiseaseGroup } from '@/lib/curriculum/disease-reference';
 
 const INITIAL_VISIBLE_DISEASES = 60;
@@ -195,14 +196,19 @@ export default function DiseaseReferencePage() {
                           type="button"
                           aria-expanded={isExpanded}
                           onClick={() => toggleDisease(key)}
-                          className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/45 sm:px-5"
+                          className="group flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/45 sm:px-5"
                         >
                           <ChevronRightIcon className={`h-3.5 w-3.5 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`} />
-                          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-neutral-800">{disease.diseaseName}</span>
+                          <span className="min-w-0 flex-1 truncate text-ui font-medium text-ink">{disease.diseaseName}</span>
                           {disease.topicType !== 'DISEASE' && (
-                            <span className="hidden rounded-md bg-cyan-50/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#11224E] sm:block">{disease.topicType}</span>
+                            <span className="hidden flex-none sm:block">
+                              <Chip>{disease.topicType}</Chip>
+                            </span>
                           )}
-                          <span className="min-w-7 rounded-md bg-white/65 px-1.5 py-0.5 text-center text-[11px] font-semibold text-neutral-400">{disease.questionCount}×</span>
+                          <span className="flex-none text-ui font-semibold tabular-nums text-ink">
+                            {disease.questionCount}
+                            <span className="sr-only"> questions</span>
+                          </span>
                         </button>
 
                         {isExpanded && (

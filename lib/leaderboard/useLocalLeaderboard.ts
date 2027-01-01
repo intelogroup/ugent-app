@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { buildLocalLeaderboard } from './local';
 import { LEADERBOARD_CHANGE_EVENT, type LocalLeaderboard } from './types';
 import { createClient } from '@/lib/supabase/client';
+import { avatarUserFromSupabase } from '@/lib/avatar';
 import type { User } from '@supabase/supabase-js';
 
 export function useLocalLeaderboard() {
@@ -19,7 +20,11 @@ export function useLocalLeaderboard() {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     setUser(user);
-    buildLocalLeaderboard(user).then(setLeaderboard);
+    // The builder reads AvatarUser fields (firstName/lastName); the raw
+    // Supabase user keeps its name in user_metadata, so adapt first —
+    // passing it through raw made every signed-in user's row fall back
+    // to the name "You".
+    buildLocalLeaderboard(avatarUserFromSupabase(user)).then(setLeaderboard);
   }, []);
 
   useEffect(() => {
