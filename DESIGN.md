@@ -1,101 +1,192 @@
-# DESIGN
+# DESIGN — the Ugent art-direction contract
 
-Design system reference for `ugent-app`, extracted from `app/globals.css`. Source of truth is the CSS file — this doc explains the *why*, the CSS has the *values*.
+This document is the contract every surface is built and reviewed against.
+Tokens live in `app/globals.css`; this doc carries the rules the tokens
+encode. If a design choice could serve any SaaS product unchanged, it needs
+a domain reason or it goes.
 
-## Origin
+**Identity: Clinical · Annotated · Calm.** A clinical study instrument
+crossed with an annotated textbook — precise, warm, evidence-led,
+unmistakably medical. Not a blue SaaS dashboard, not a cream lifestyle app,
+not a cartoon tutor. Anchors (trace palette/type from these, never from a
+trend board): a marked exam page · a First Aid spread · an anatomy plate ·
+Clea's live tile · the Ugent U mark.
 
-Navy + warm-neutral system from the 2026-03-25 UI simplification review, rebuilt as a token + primitive layer in the Dec 31, 2026 UI revamp foundations (rulings in the revamp element study): ink/action split, display/sans font roles, elevation over borders. Primitives live in `components/ui/`; later page work consumes them instead of hand-rolling.
+Ruled Jan 1, 2027 (Jim): margin-mark signature · Clinical Editorial type
+voice · state-led Clea · docked Live · warm clinical paper · Clea's face
+kept (treatment only) · rail-presence launcher.
 
-## Color tokens
+## The three evidence classes (imagery)
 
-**Rule: one interactive accent.** The action blue is the only color that means "pressable" — primary buttons, links, focus rings, selected/active states. Ink (the navy) is text, never a button fill. Orange survives only as the logo's signature dot; it is not an interactive color.
+Visual meaning comes from the product's own material, in this order:
 
-| Token | Value | Use |
+1. **Evidence** — real bank figures, lab images, anatomy plates, Humana
+   views. Never AI-generated, never color-shifted, captions state figure
+   number + source.
+2. **Clea presence** — one person, one crop logic, one color grade:
+   4:5 live tile, 1:1 rail avatar, 16:10 landing proof frame. No arch mask
+   as a default device. Waveforms only when driven by her real audio,
+   otherwise a plain "Voice mode" label.
+3. **Annotation** — examiner ticks, margin lines, highlighted phrases,
+   figure callouts drawn from the question itself.
+
+No generic scrubs stock, no decorative imagery that implies a capability
+not being shown.
+
+## Material — three levels, never a universal card (RC2)
+
+| Level | Treatment | Reserved for |
 |---|---|---|
-| `--color-action` | `#0080FB` | The interactive accent — primary buttons, links, focus, active |
-| `--color-action-strong` | `#0073E6` | Action hover |
-| `--color-action-deep` | `#0062C4` | Action pressed / accent text on tint |
-| `--color-action-tint` | `#E7F2FF` | Selected fills, chips |
-| `--color-action-soft` | `#F2F8FF` | Row/control hover wash |
-| `--color-ink` | `#11224E` | Headings, primary text |
-| `--color-ink-strong` | `#0A1636` | Emphasis ink |
-| `--color-ink-soft` | `#3B4A75` | Secondary ink |
-| `--color-accent-500` | `#F26B21` | Brand signature ONLY (the logo dot) — never interactive |
-| `--color-text-muted` | `#6B6B6B` | Secondary text |
-| `--color-text-subtle` | `#9A9893` | Tertiary text, inactive icons |
-| `--color-text-faint` | `#B8B6B1` | Large decorative glyphs only — never text |
-| `--color-danger` | `#C2321F` | Destructive actions (`--color-danger-tint` `#FDECEA` fill) |
-| `--color-emerald-500` / `--color-rose-500` / `--color-amber-500` | — | Status hues, always paired with their `-50` tint |
-| `--color-neutral-*` | warm-tilted | Surfaces and hairlines (200 `#E7E5E1`, 100 `#F6F5F2`) |
-| `--color-background-primary` | `#FFFFFF` | Cards, surfaces |
-| `--color-background-secondary` | `#F5F7FA` | App ground — soft navy-tinted neutral |
+| **L0 Canvas** | Warm paper `#F7F3EC`, no container, no shadow | Headings, ruled rows, stat bands, reading columns |
+| **L1 Work surface** | `#FFFEFA`, radius 16px, ONE of: hairline `rgba(16,31,60,.10)` or the L1 soft shadow — never both | The active task: quiz answers, Clea, graph, flashcard |
+| **L2 Floating** | Radius 20px, layered shadow `0 1px 2px rgba(31,36,55,.06), 0 16px 40px rgba(31,36,55,.14)` | Menus, dialogs, the Clea launcher, the live tile — things that truly float |
 
-Status is never color-alone: correct/incorrect and success/failure always pair the hue with an icon or label.
+Concentric radius rule: inner radius = outer radius − padding, capped at
+12px. Lists are rows, settings are ruled groups, stats are data bands —
+a group earns a panel only when it is a task or it floats. No
+card-inside-card. No decorative card whose removal changes no grouping
+or action.
 
-## Type
+## Type — tension by planned contrast (RC3)
 
-Two font roles, both loaded via `next/font` in `app/layout.tsx`:
+Two families + one numeric treatment. Nothing else ships.
 
-- **Display** — Fredoka (`--font-display`, `font-display` class): identity only. Page titles (h1/h2), stat numerals, plan names, the wordmark. Never body copy, never question stems.
-- **Sans** — Inter (`--font-sans`): everything else — UI text, body, and all reading text including stems.
+- **Display — Newsreader** (serif, `--font-display`): identity, headlines,
+  the wordmark. Landing 64/56 (−0.03em, 1.02–1.08); app 32/28
+  (`--text-display` / `--text-display-sm`, −0.025em, 1.1). Italic is the
+  annotation voice.
+- **Work/reading — Inter** (`--font-sans`): section heads 20/600 −0.01em;
+  UI body 15–16/1.5; reading 17–18/1.62 at 68–72ch (`--text-reading`).
+- **Data — Inter tabular**: numerals 28–36 at 650 (`--text-stat`), always
+  `tabular-nums`; microdata (IDs, dates, counts) 11–12px at +0.02em, muted
+  (`--text-micro`). **No display face ever sets a number.** Fredoka is
+  retired everywhere, wordmark included.
+- Eyebrows: at most one per screen, 11px +0.08em muted — and deleted
+  wherever the heading already says it. No screen carries more than four
+  type sizes in its first viewport (landing hero: five).
 
-| Role token | Size / leading | Use |
-|---|---|---|
-| `--text-eyebrow` | 11px / 1.2, +0.08em, 700 | All-caps section eyebrows |
-| `--text-caption` | 13px / 1.45 | Meta, captions, secondary lines |
-| `--text-ui` | 14px / 1.45 | Compact UI and data lists |
-| `--text-body` | 16px / 1.55 | UI body |
-| `--text-reading` | 18px / 1.6 | Question stems, long reads |
-| `--text-stat` | 36px / 1.05, display face | Dashboard numerals (tabular-nums) |
+## Color — one temperature, one rationed accent
 
-Heading defaults (global, overridable): `h1` = 24px display/600 ink, `h2` = 20px display/600 ink, `h3` = 16px sans/600. Legacy `--font-size-*` vars remain for component classes.
+Warm clinical paper ramp (Ruling 5): canvas `#F7F3EC` · surface `#FFFEFA`
+· sunken `#F1EAE0` · ink `#101F3C` · body `#2B3442` · muted `#68707D`
+(warmed toward ink) · hairline `rgba(16,31,60,.10)`. Every neutral belongs
+to this one family; shadows are warm-tinted, never generic gray.
 
-## Spacing / radii / elevation / motion
+**Blue discipline (the accent budget).** `#0080FB` is the only interactive
+accent, and full saturation is rationed: **one filled primary per viewport
+region; ≤ ~5% of any viewport in full-saturation accent fill** outside
+verdict states and Clea Live state. Everything else that used to spend
+blue now uses the grammar:
 
-Spacing is Tailwind's 4pt base (`--spacing`); named steps: `--spacing-card` 24px, `--spacing-card-compact` 20px.
+- Selection = ink text + 2px accent underline (tabs) or a 6–8% accent tint
+  (answer rows, chips).
+- Persistent state (toggle on) = desaturated action `--color-action-desat`.
+- Progress = ink fill; the accent appears only at the current point.
+- Trend lines = ink; the accent dots the latest value.
 
-| Radius | Value | Use |
-|---|---|---|
-| `--radius-sm/md/lg` | 6 / 10 / 12px | Small controls, chips, inputs |
-| `--radius-xl` | 16px | Media, figure slots |
-| `--radius-2xl` | 20px | Cards |
-| `--radius-pill` | 9999px | Buttons, chips, toggles |
+Green/red/amber are verdict and risk only — never identity, never
+decoration. Avatar initials use ink or accent tints only. The orange
+`#F26B21` survives inside the U mark only; it is never interactive.
 
-Elevation separates surfaces — cards carry **no border**: `--shadow-card` (resting), `--shadow-raised` (sheets, raised panels), `--shadow-float` (menus, the Clea panel). All navy-tinted, large blur, low alpha.
+Status is never color-alone: every verdict pairs hue with a glyph and a
+word, readable in grayscale.
 
-Motion: `--ease-out` `cubic-bezier(0.23, 1, 0.32, 1)` for entrances/interactions (never ease-in on UI), `--duration-press` 140ms, `--duration-panel` 240ms, nothing over 300ms. Press feedback is `scale(0.97)` (`.pressable`, `.btn-*`). Animate transform/opacity only — no layout animation. `prefers-reduced-motion` collapses pulses and scales (see the reduced-motion block in globals.css).
+## Spacing — rhythm by mode (RC4)
 
-## Component vocabulary
+4pt base, three named rhythms:
 
-CSS classes (globals.css) and the React primitives in `components/ui/` share one spec — the classes carry the visuals, the components carry behavior:
+- **Operate** — 12/16px inside groups, 24px between groups
+  (`--spacing-op-group`), 32px between sections (`--spacing-op-section`).
+- **Read** — 24px around the column (`--spacing-read-around`), 16px
+  between stem elements, 8px between answer rows.
+- **Persuade** — 64–96px between sections (`--spacing-persuade-section`),
+  24–32px inside a proof object.
 
-| Primitive | Role |
+Grid: 24px desktop page margin, 16px phone; content max 1200px; reading
+max 720px; right rail 320px where it earns its place. Every element
+edge-locks to a column, panel edge, baseline, or manufactured sub-edge —
+a floating pill that belongs to no edge is a defect. Dead-zone rule: no
+>96px vertical run with no content, state, or action, unless it is a
+deliberate hero pause with a named focal object.
+
+## Icons — one governed set (§4.1)
+
+One family: Heroicons outline, finished as the governed Ugent subset.
+
+- 24×24 grid, **1.75px stroke** (optically 1.5px at 16px), round caps/joins.
+- Sizes only: **16** inline metadata · **20** controls/tabs · **24**
+  primary navigation / empty states. Never 18/22/28 ad hoc.
+- `currentColor` only: ink default, muted secondary, accent only for
+  active/primary, semantic only for status. No multicolor, no pastel
+  tiles, no boxed icon badges.
+- An icon ships only with a purpose sentence: it identifies a stable
+  destination/object faster than text, or it encodes state beside the
+  value it qualifies. Ambiguous or new actions stay text. Settings tabs
+  carry no icons. Dashboard shortcut tiles carry no glyphs.
+- Custom domain glyphs (same grid/stroke): margin note, figure/callout,
+  body plate, flashcard edge, verdict check/cross. Each needs a tooltip /
+  accessible name.
+- The generic chat-bubble FAB is retired (Ruling 7): Clea access is her
+  portrait/state tile in the rail with a name label; on phone a floating
+  portrait may remain only if it docks and clears content safe areas.
+
+## The signature — the examiner's margin mark (Ruling 1)
+
+`MarginMark` (`components/ui/`): a 2px accent rule + tick that draws in
+beside a verdict or a key sentence. **At most twice per surface.** It
+appears only where something has been judged — a graded answer, Clea's
+key point, a landed result. It is never a logo substitute, a divider, or
+a loading device.
+
+## Motion — a careful examiner (RC6, Emil-gated)
+
+Fast, quiet, exact. Tokens: `--ease-out cubic-bezier(0.23,1,0.32,1)` ·
+`--ease-in-out cubic-bezier(0.77,0,0.175,1)` · durations 100/120/140/240ms.
+Transform and opacity only; nothing exceeds 300ms; no ease-in UI; press =
+`scale(0.97)`; entrances from `scale(0.95–0.97)` + opacity, never
+`scale(0)`; high-frequency actions (answer taps) get ≤100ms color/state
+feedback and no travel. Reduced motion removes travel/scale and keeps
+opacity/color.
+
+| Moment | Spec |
 |---|---|
-| `.btn-primary` / `Button` | Action-blue pill, 44px min-height; hover/active/disabled/loading states |
-| `.btn-secondary` / `Button variant="secondary"` | Neutral-surface pill, ink text |
-| `.btn-danger` / `Button variant="danger"` | Danger-tint pill, danger text — destructive only |
-| `.btn-ghost` / `Button variant="ghost"` | Action text, tint on hover |
-| `.card` | White surface, radius-2xl, shadow-card, 24px padding |
-| `.stat-card` / `StatBlock` | Stat surface, 20px padding; StatBlock adds value/label/delta/sparkline grammar |
-| `Figure` | Image with reserved aspect slot, loading skeleton, designed "Figure unavailable" failure tile, caption line |
-| `Row` | List/table row: identity left, value + chip right, hairline divider |
-| `Tabs` / `Toggle` / `Chip` | Accent-underline tabs; iOS-measure switch; value/status chips |
-| `*Skeleton` | Loading shapes that mirror the content they replace (stat, rows, chart, quiz) |
-| `Sparkline` | Word-sized trend for the StatBlock sparkline slot; fixed 0–100 domain (percents are never rescaled), last point dotted |
-| `RankedBarList` (`components/dashboard/`) | Ranked accuracy bars for Current focus + Analytics coverage; labels never truncate; bar color encodes one tone (action / warning) |
+| Button / row press | scale(.97), 120–140ms ease-out |
+| Answer selection | ≤100ms background/ring change, no travel |
+| Tab / segmented indicator | slide 200ms ease-in-out; content cross-fade 120ms |
+| Clea panel / sheet open | from trigger, scale(.97)+opacity, 240ms ease-out; exit 180ms |
+| Margin mark | rule scaleX 0→1 240ms ease-out origin-left; tick draws after; reduced = fade |
+| Flashcard flip | 260ms rotateY + perspective, interruptible, no bounce |
+| Skeleton → content | 160ms cross-fade; skeleton static under reduced motion |
+| Graph node selection | 160ms ease-out ring/label; no layout animation |
 
-Dashboard and Analytics share their presentation math in `lib/performance.ts` (chronological trend with real dates, canonical-label grouping, the accuracy hero) so the two pages cannot present the same history two ways. The dashboard hero stat is the accuracy trend (Ruling 6): overall accuracy numeral + recent-test sparkline + delta vs earlier history.
+## Will NOT do — enforceable refusals
 
-## Clea orb
+- No stock gradients (purple→blue, gradient text/buttons/fills). The only
+  permitted gradient is a readability scrim over real imagery.
+- No glassmorphism — no frosted cards, no blur-as-decoration.
+- No hero blobs, glow orbs, dot grids, blueprint backgrounds.
+- No arch-masked stock portraits; no AI-generated people as evidence; no
+  decorative waveform that is not the real audio signal.
+- No icon-tile feature grids (pastel square → glyph → heading → sentence).
+- No three-equal-cards as a default for features, stats, plans, or
+  settings groups — equality must be earned by peer content.
+- No eyebrow-above-every-heading; no centered-everything composition; no
+  "hero → logos → features → testimonials → CTA" template order; no
+  invented testimonials, counts, pass rates, or "trusted by" strips —
+  every number is the product's real, checkable data or it is cut.
+- No dark theme as a reskin (dark exists only inside immersive Live, if
+  ever ruled). No second accent. No semantic-color decoration.
+- No motion theater: no scroll-jacking, parallax, staggered card rain,
+  hover levitation, pulsing dots, or count-up numbers on routine loads.
+- No redesign-by-reskin: changing tokens on the same card stacks is the
+  failure this contract exists to prevent. Composition and material
+  change, or the work is not done.
 
-`.clea-orb-*` classes (`app/globals.css`) are a self-contained animated placeholder avatar — radial-gradient sphere with blurred "current" blobs, a spinning ribbon highlight, and a breathing/glow animation loop. All colors in the orb derive from the primary blue scale plus white/slate, no new hues introduced. Respects `prefers-reduced-motion` by collapsing all animations to a single gentle opacity pulse.
+## The gate — the masked-logo swap test
 
-Don't add new orb variants with different color families — if a new avatar state is needed, adjust opacity/blur/scale on the existing gradient stops, not new colors.
-
-## Taxonomy (read layer)
-
-Subject/system/disease labels are canonicalized at the read layer (`lib/taxonomy.ts`, `normalizeDiseaseName` in `lib/curriculum/disease-reference.ts`) — the bank's stored spellings drifted (casing, separators, abbreviation vs expansion), so the UI shows one label per concept and the query path expands a chosen label back to every stored spelling. Question content and keys are never rewritten. Clinically distinct names (Bipolar I vs II) are never merged.
-
-## Adding to this system
-
-Before adding a new color, radius, or component class: check this table and `components/ui/` first. A new `@theme` token needs a reason beyond "this one component wants a slightly different shade" — reuse an existing token unless there's a real semantic gap.
+Every redesigned surface must pass: with the logo and wordmark covered, a
+reviewer identifies "medical exam study" from evidence, annotation, or
+anatomy — not from copy. If a screen could belong to a finance or language
+app unchanged, it fails, whatever its test suite says. Packages verify
+with fresh captures at 1440×900 and 390×844 plus a defect ledger; a build
+or a test run is never visual verification.

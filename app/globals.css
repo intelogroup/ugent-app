@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
-/* Font roles (UI revamp foundations, Ruling 1): Fredoka is the identity /
-   display face ONLY — loaded via next/font in layout.tsx as --font-fredoka.
-   Inter (--font-inter) carries all body and reading text. The old Google
-   Fonts @import of Fredoka+Quicksand was dead weight (imported, never
-   applied); Quicksand is gone, Fredoka arrives through next/font. */
+/* Font roles (Deslop Ruling 2 — Clinical Editorial): Newsreader is the
+   display face — identity, headings, wordmark — loaded via next/font in
+   layout.tsx as --font-newsreader (the same serif the landing shipped).
+   Inter (--font-inter) carries all work, body, and reading text, and ALL
+   data numerals (tabular). Fredoka is retired everywhere. */
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-fredoka), "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-display: var(--font-newsreader), "Newsreader", Georgia, serif;
 }
 
 @theme {
   /* Primary: black. Color is reserved for status accents below. */
-  --color-primary-700: #0A1636;
-  --color-primary-600: #11224E;
-  --color-primary-500: #3B4A75;
-  --color-primary-100: #EFEDE8;
-  --color-primary-50:  #F6F5F2;
+  --color-primary-700: #0A1730;
+  --color-primary-600: #101F3C;
+  --color-primary-500: #46536E;
+  --color-primary-100: #EFE9DC;
+  --color-primary-50:  #F6F1E7;
 
   /* Brand signature: orange, the logo's dot. NON-interactive — it survives
      only as the product's signature mark (the logo dot). Every interactive
@@ -30,9 +30,9 @@
 
   /* Ink: the navy, demoted from doing every job to doing the text job.
      Headings and body text are ink; ink never fills a button. */
-  --color-ink:        #11224E;
-  --color-ink-strong: #0A1636;
-  --color-ink-soft:   #3B4A75;
+  --color-ink:        #101F3C;
+  --color-ink-strong: #0A1730;
+  --color-ink-soft:   #46536E;
 
   /* Action: the ONE interactive accent (Ruling 2; muse-taste #0080FB family).
      Primary buttons, links, focus rings, selected/active states — if it is
@@ -42,11 +42,15 @@
   --color-action-deep:   #0062C4;
   --color-action-tint:   #E7F2FF;
   --color-action-soft:   #F2F8FF;
+  /* Desaturated action — persistent product STATE only (toggle on,
+     progress context). Never an action itself (Deslop Tell 3: the full
+     saturation is rationed to the one primary action per region). */
+  --color-action-desat:  #6FA8DC;
 
   /* Text tiers — four, no more (fg is --color-ink / neutral-900). */
-  --color-text-muted: #6B6B6B;
-  --color-text-subtle: #9A9893;
-  --color-text-faint: #B8B6B1;
+  --color-text-muted: #68707D;
+  --color-text-subtle: #969CA7;
+  --color-text-faint: #C2C6CD;
 
   /* Danger — destructive actions only (mirrors the hub's --red). */
   --color-danger: #C2321F;
@@ -62,15 +66,15 @@
   --color-amber-50:    #FFFBEB;
 
   /* Neutral: true gray with a warm tilt */
-  --color-neutral-900: #11224E;
-  --color-neutral-800: #1B2C5C;
-  --color-neutral-700: #333333;
-  --color-neutral-500: #6B6B6B;
-  --color-neutral-400: #9A9893;
-  --color-neutral-300: #D4D2CD;
-  --color-neutral-200: #E7E5E1;
-  --color-neutral-100: #F6F5F2;
-  --color-neutral-50:  #FFFFFF;
+  --color-neutral-900: #101F3C;
+  --color-neutral-800: #1B2C4F;
+  --color-neutral-700: #3A372F;
+  --color-neutral-500: #71695A;
+  --color-neutral-400: #A39A86;
+  --color-neutral-300: #D9CFBB;
+  --color-neutral-200: #E8E1D1;
+  --color-neutral-100: #F6F1E7;
+  --color-neutral-50:  #FFFEFA;
 
 
   /* Tailwind's blue-family palettes are remapped to gray so stray text-cyan-700 / bg-sky-50 stay on theme */
@@ -82,8 +86,8 @@
   --color-cyan-500: #6B6B6B;
   --color-cyan-600: #4A4A4A;
   --color-cyan-700: #333333;
-  --color-cyan-800: #1B2C5C;
-  --color-cyan-900: #11224E;
+  --color-cyan-800: #1B2C4F;
+  --color-cyan-900: #101F3C;
   --color-cyan-950: #000000;
   --color-sky-50: #FAFAF9;
   --color-sky-100: #F4F3F0;
@@ -93,8 +97,8 @@
   --color-sky-500: #6B6B6B;
   --color-sky-600: #4A4A4A;
   --color-sky-700: #333333;
-  --color-sky-800: #1B2C5C;
-  --color-sky-900: #11224E;
+  --color-sky-800: #1B2C4F;
+  --color-sky-900: #101F3C;
   --color-sky-950: #000000;
   --color-blue-50: #FAFAF9;
   --color-blue-100: #F4F3F0;
@@ -104,8 +108,8 @@
   --color-blue-500: #6B6B6B;
   --color-blue-600: #4A4A4A;
   --color-blue-700: #333333;
-  --color-blue-800: #1B2C5C;
-  --color-blue-900: #11224E;
+  --color-blue-800: #1B2C4F;
+  --color-blue-900: #101F3C;
   --color-blue-950: #000000;
   --color-indigo-50: #FAFAF9;
   --color-indigo-100: #F4F3F0;
@@ -115,8 +119,8 @@
   --color-indigo-500: #6B6B6B;
   --color-indigo-600: #4A4A4A;
   --color-indigo-700: #333333;
-  --color-indigo-800: #1B2C5C;
-  --color-indigo-900: #11224E;
+  --color-indigo-800: #1B2C4F;
+  --color-indigo-900: #101F3C;
   --color-indigo-950: #000000;
   --color-teal-50: #FAFAF9;
   --color-teal-100: #F4F3F0;
@@ -126,8 +130,8 @@
   --color-teal-500: #6B6B6B;
   --color-teal-600: #4A4A4A;
   --color-teal-700: #333333;
-  --color-teal-800: #1B2C5C;
-  --color-teal-900: #11224E;
+  --color-teal-800: #1B2C4F;
+  --color-teal-900: #101F3C;
   --color-teal-950: #000000;
   --color-slate-50: #FAFAF9;
   --color-slate-100: #F4F3F0;
@@ -137,8 +141,8 @@
   --color-slate-500: #6B6B6B;
   --color-slate-600: #4A4A4A;
   --color-slate-700: #333333;
-  --color-slate-800: #1B2C5C;
-  --color-slate-900: #11224E;
+  --color-slate-800: #1B2C4F;
+  --color-slate-900: #101F3C;
   --color-slate-950: #000000;
   --color-violet-50: #FAFAF9;
   --color-violet-100: #F4F3F0;
@@ -148,8 +152,8 @@
   --color-violet-500: #6B6B6B;
   --color-violet-600: #4A4A4A;
   --color-violet-700: #333333;
-  --color-violet-800: #1B2C5C;
-  --color-violet-900: #11224E;
+  --color-violet-800: #1B2C4F;
+  --color-violet-900: #101F3C;
   --color-violet-950: #000000;
   --color-purple-50: #FAFAF9;
   --color-purple-100: #F4F3F0;
@@ -159,8 +163,8 @@
   --color-purple-500: #6B6B6B;
   --color-purple-600: #4A4A4A;
   --color-purple-700: #333333;
-  --color-purple-800: #1B2C5C;
-  --color-purple-900: #11224E;
+  --color-purple-800: #1B2C4F;
+  --color-purple-900: #101F3C;
   --color-purple-950: #000000;
   --color-fuchsia-50: #FAFAF9;
   --color-fuchsia-100: #F4F3F0;
@@ -170,8 +174,8 @@
   --color-fuchsia-500: #6B6B6B;
   --color-fuchsia-600: #4A4A4A;
   --color-fuchsia-700: #333333;
-  --color-fuchsia-800: #1B2C5C;
-  --color-fuchsia-900: #11224E;
+  --color-fuchsia-800: #1B2C4F;
+  --color-fuchsia-900: #101F3C;
   --color-fuchsia-950: #000000;
   --color-pink-50: #FAFAF9;
   --color-pink-100: #F4F3F0;
@@ -181,14 +185,19 @@
   --color-pink-500: #6B6B6B;
   --color-pink-600: #4A4A4A;
   --color-pink-700: #333333;
-  --color-pink-800: #1B2C5C;
-  --color-pink-900: #11224E;
+  --color-pink-800: #1B2C4F;
+  --color-pink-900: #101F3C;
   --color-pink-950: #000000;
 
   /* Backgrounds — app ground is a soft navy-tinted neutral so white cards
      separate by elevation, not borders (Ruling 3). */
-  --color-background-primary:   #FFFFFF;
-  --color-background-secondary: #F5F7FA;
+  --color-background-primary:   #FFFEFA;
+  --color-background-secondary: #F7F3EC;
+  /* Sunken — chat fields, quoted context, control tracks. */
+  --color-sunken: #F1EAE0;
+  /* The one hairline — L1 surfaces separate by this OR a soft shadow,
+     never both (Deslop RC2). */
+  --color-hairline: rgba(16, 31, 60, 0.10);
 
   /* Typography — legacy size vars (kept; referenced by component classes) */
   --font-size-xs:  12px;
@@ -213,21 +222,37 @@
   --text-body--line-height: 1.55;
   --text-reading: 1.125rem;                     /* 18px — stems, long reads */
   --text-reading--line-height: 1.6;
-  --text-stat: 2.25rem;                         /* 36px — dashboard numerals */
+  --text-stat: 2.25rem;                         /* 36px — data numerals: tabular SANS 650, never a display face (Deslop RC3) */
   --text-stat--line-height: 1.05;
   --text-stat--letter-spacing: -0.02em;
-  --text-stat--font-weight: 600;
+  --text-stat--font-weight: 650;
+  --text-display: 2rem;                         /* 32px — app display (serif) */
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.025em;
+  --text-display-sm: 1.75rem;                   /* 28px — app display, small */
+  --text-display-sm--line-height: 1.12;
+  --text-display-sm--letter-spacing: -0.025em;
+  --text-micro: 0.6875rem;                      /* 11px — microdata: IDs, dates, counts (tabular, muted) */
+  --text-micro--line-height: 1.35;
+  --text-micro--letter-spacing: 0.02em;
 
   /* Spacing — 4pt base is Tailwind's --spacing; named steps for the
      standards every surface shares (card padding 24, compact 20). */
   --spacing-card: 1.5rem;
   --spacing-card-compact: 1.25rem;
+  /* Mode rhythms (Deslop RC4): Operate 12/16 in groups, 24 between groups,
+     32 between sections · Read 24 around the column, 16 between stem
+     elements, 8 between answer rows · Persuade 64–96 between sections. */
+  --spacing-op-group: 1.5rem;
+  --spacing-op-section: 2rem;
+  --spacing-read-around: 1.5rem;
+  --spacing-persuade-section: 5rem;
 
   /* Elevation (Ruling 3) — three steps, navy-tinted, large blur, low alpha.
      Cards separate by shadow, never by a drawn border. */
-  --shadow-card:   0 1px 2px rgba(17, 34, 78, 0.04), 0 8px 24px -12px rgba(17, 34, 78, 0.12);
-  --shadow-raised: 0 2px 4px rgba(17, 34, 78, 0.05), 0 16px 32px -16px rgba(17, 34, 78, 0.16);
-  --shadow-float:  0 4px 8px rgba(17, 34, 78, 0.06), 0 24px 48px -16px rgba(17, 34, 78, 0.22);
+  --shadow-card:   0 1px 2px rgba(31, 36, 55, 0.05), 0 4px 16px rgba(31, 36, 55, 0.05);
+  --shadow-raised: 0 1px 2px rgba(31, 36, 55, 0.06), 0 10px 28px rgba(31, 36, 55, 0.09);
+  --shadow-float:  0 1px 2px rgba(31, 36, 55, 0.06), 0 16px 40px rgba(31, 36, 55, 0.14);
 
   /* Motion (Emil standard, study §0.6) — ease-out entrances, never ease-in
      on UI, everything under 300ms, press = scale(0.97). No layout animation. */
@@ -235,13 +260,16 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --duration-press: 140ms;
   --duration-panel: 240ms;
+  --duration-fast: 120ms;
+  --duration-instant: 100ms;
 
   /* Radii */
   --radius-sm:  6px;
   --radius-md:  10px;
   --radius-lg:  12px;
   --radius-xl:  16px;
-  --radius-2xl: 20px;
+  --radius-2xl: 16px;   /* L1 work-surface panels (was 20 — the inflated silhouette goes) */
+  --radius-float: 20px; /* L2 floating objects only: menus, dialogs, the live tile */
   --radius-pill:9999px;
 }
 
@@ -259,8 +287,8 @@ body {
 
 /* Global heading defaults — display face for page titles only (Ruling 1);
    h3 and below are UI text and stay in the sans. */
-:where(h1) { font-family: var(--font-display); font-size: var(--font-size-2xl); font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink); }
-:where(h2) { font-family: var(--font-display); font-size: var(--font-size-xl);  font-weight: 600; letter-spacing: -0.015em; color: var(--color-ink); }
+:where(h1) { font-family: var(--font-display); font-size: var(--text-display); line-height: 1.1; font-weight: 560; letter-spacing: -0.025em; color: var(--color-ink); }
+:where(h2) { font-family: var(--font-display); font-size: var(--text-display-sm); line-height: 1.12; font-weight: 560; letter-spacing: -0.025em; color: var(--color-ink); }
 :where(h3) { font-size: var(--font-size-base); font-weight: 600; color: var(--color-neutral-800); }
 
 /* Buttons — pill shape (muse-taste), action-blue primary, full state grammar:
@@ -394,7 +422,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #11224E;
+  color: #101F3C;
 }
 
 .workspace-title {
@@ -732,4 +760,51 @@ body {
 @keyframes clea-orb-gentle-pulse {
   0%, 100% { opacity: 0.82; }
   50%       { opacity: 1;    }
+}
+
+/* ─────────────────────────────────────────────
+   Margin mark — the examiner's mark (Deslop Ruling 1, the one signature).
+   A 2px accent rule draws in beside a verdict or a key sentence, with a
+   small tick. At most twice per surface. Motion per the Emil spec table:
+   rule scaleX 0→1, 180ms ease-out, origin left; tick draws after it.
+   Reduced motion: the mark simply fades in — no travel, no draw.
+   ───────────────────────────────────────────── */
+.margin-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-action);
+}
+.margin-mark-rule {
+  display: block;
+  width: 32px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: currentColor;
+  transform-origin: left center;
+  animation: margin-mark-draw var(--duration-panel) var(--ease-out) both;
+}
+.margin-mark-tick {
+  display: block;
+  flex: none;
+}
+.margin-mark-tick path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: margin-mark-tick 180ms var(--ease-out) 90ms forwards;
+}
+@keyframes margin-mark-draw {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes margin-mark-tick {
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .margin-mark-rule { animation: margin-mark-fade 160ms ease-out both; }
+  .margin-mark-tick path { stroke-dashoffset: 0; animation: margin-mark-fade 160ms ease-out both; }
+}
+@keyframes margin-mark-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }

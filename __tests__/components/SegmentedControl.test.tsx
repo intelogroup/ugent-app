@@ -23,7 +23,10 @@ describe('SegmentedControl', () => {
     const timed = screen.getByRole('radio', { name: /Timed/ });
     const tutor = screen.getByRole('radio', { name: /Tutor/ });
     expect(timed).toHaveAttribute('aria-checked', 'true');
-    expect(timed).toHaveClass('bg-action');
+    // Deslop P0: selection is material + ink, never a saturated fill.
+    expect(timed).toHaveClass('bg-background-primary');
+    expect(timed).toHaveClass('text-ink');
+    expect(timed).not.toHaveClass('bg-action');
     expect(tutor).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByText('Exam pace · countdown')).toBeInTheDocument();
 

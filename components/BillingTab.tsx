@@ -117,7 +117,7 @@ export default function BillingTab() {
         <h2 className="text-xl font-semibold text-neutral-900 mb-4">Live avatar minutes</h2>
         {isPaid ? (
           <div className="space-y-3">
-            <p className="font-display text-stat font-semibold leading-none text-ink tabular-nums">
+            <p className="text-stat leading-none text-ink tabular-nums">
               {status.monthlyRemainingMinutes.toLocaleString('en-US')}
               <span className="ml-2 align-middle font-sans text-caption font-normal text-text-muted">
                 of {status.monthlyCapMinutes.toLocaleString('en-US')} minutes remaining —{' '}
@@ -137,7 +137,7 @@ export default function BillingTab() {
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="font-display text-stat font-semibold leading-none text-ink tabular-nums">
+            <p className="text-stat leading-none text-ink tabular-nums">
               {status.trialRemainingMinutes.toLocaleString('en-US')}
               <span className="ml-2 align-middle font-sans text-caption font-normal text-text-muted">
                 of {status.trialGrantedMinutes.toLocaleString('en-US')} one-time trial minutes

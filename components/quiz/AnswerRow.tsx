@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckIcon, XMarkIcon } from '@heroicons/react/24/solid';
+import { CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 
 /**
  * AnswerRow — UI revamp, Quiz PR (study §11).
@@ -10,17 +10,20 @@ import { CheckIcon, XMarkIcon } from '@heroicons/react/24/solid';
  * feedback is color-only at 100ms — no entrance motion, per the Emil
  * frequency gate):
  *
- *  - default   neutral surface; hover shifts the background, nothing else
+ *  - default   L1 work surface (Deslop RC2); hover shifts to sunken
  *  - selected  action ring + action tint; the letter chip fills action —
  *              the chosen option is THE accent moment on the screen
- *  - correct   (submitted, this option is the key) success tint + check
- *              chip — shown whether or not it was the student's pick, so
- *              a wrong pick reveals the right answer in the same glance
+ *  - correct   (submitted, this option is the key) success tint + 2px ring
+ *              + check chip — shown whether or not it was the student's
+ *              pick, so a wrong pick reveals the right answer in the same
+ *              glance; glyph + ring carry the verdict in grayscale, the
+ *              tint is only reinforcement (Deslop §6.16)
  *  - incorrect (submitted, the student's pick, not the key) danger tint
- *              + ✕ chip
+ *              + 2px ring + ✕ chip
  *  - muted     (submitted, neither pick nor key) faint tier
  *
- * Rows separate by gap, never borders (Ruling 3). Grading is the caller's
+ * Verdict glyphs are the governed outline set at 1.75px stroke (Deslop
+ * §4.1). Rows separate by gap, never borders. Grading is the caller's
  * job — this component only renders the verdict it is handed.
  */
 
@@ -38,11 +41,11 @@ export function answerRowState(opts: {
 }
 
 const ROW_CLASS: Record<AnswerRowState, string> = {
-  default: 'bg-neutral-100 hover:bg-neutral-200',
+  default: 'bg-background-primary shadow-card hover:bg-sunken',
   selected: 'bg-action-tint ring-2 ring-action',
-  correct: 'bg-emerald-50 ring-1 ring-emerald-500',
-  incorrect: 'bg-danger-tint ring-1 ring-danger',
-  muted: 'bg-neutral-100 opacity-60',
+  correct: 'bg-emerald-50 ring-2 ring-emerald-500',
+  incorrect: 'bg-danger-tint ring-2 ring-danger',
+  muted: 'bg-sunken opacity-60',
 };
 
 const CHIP_CLASS: Record<AnswerRowState, string> = {
@@ -75,16 +78,16 @@ export function AnswerRow({ letter, text, selected, submitted, isCorrect, onSele
       onClick={() => {
         if (!submitted) onSelect();
       }}
-      className={`pressable flex min-h-14 w-full items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors duration-100 ${ROW_CLASS[state]}`}
+      className={`pressable flex min-h-14 w-full items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors duration-100 ${ROW_CLASS[state]}`}
     >
       <span
         aria-hidden="true"
         className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-ui font-semibold ${CHIP_CLASS[state]}`}
       >
         {state === 'correct' ? (
-          <CheckIcon className="h-4 w-4" />
+          <CheckIcon className="h-4 w-4" strokeWidth={1.75} />
         ) : state === 'incorrect' ? (
-          <XMarkIcon className="h-4 w-4" />
+          <XMarkIcon className="h-4 w-4" strokeWidth={1.75} />
         ) : (
           letter
         )}
