@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckIcon } from '@heroicons/react/24/outline';
 import UgentLogo from '@/components/UgentLogo';
+import { Button, Chip, SkeletonBlock } from '@/components/ui';
 import { PLAN_ORDER, PLANS, type PlanId } from '@/lib/billing/plans';
 
 interface BillingStatus {
@@ -75,16 +76,24 @@ export default function PricingPage() {
       <header className="max-w-6xl mx-auto flex items-center justify-between px-6 py-5">
         <Link href="/" className="flex items-center gap-2" aria-label="Ugent home">
           <UgentLogo className="w-8 h-8" />
-          <span className="text-xl font-bold text-neutral-900">Ugent</span>
+          <span className="font-display text-xl font-semibold text-ink">Ugent</span>
         </Link>
-        <Link href="/auth/login" className="text-sm font-medium text-primary-600 hover:text-primary-700">
-          Sign in
-        </Link>
+        {signedIn === null ? (
+          <SkeletonBlock className="h-4 w-16" />
+        ) : signedIn ? (
+          <Link href="/dashboard" className="text-sm font-medium text-action hover:text-action-strong">
+            Go to dashboard
+          </Link>
+        ) : (
+          <Link href="/auth/login" className="text-sm font-medium text-action hover:text-action-strong">
+            Sign in
+          </Link>
+        )}
       </header>
 
       <main className="max-w-6xl mx-auto px-6 pb-20">
         <div className="text-center max-w-2xl mx-auto pt-8 pb-12">
-          <h1 className="text-4xl font-bold text-neutral-900 mb-3">Pricing</h1>
+          <h1 className="font-display text-4xl font-semibold text-ink mb-3">Pricing</h1>
           <p className="text-neutral-600">
             Every plan includes the full question bank and text-mode Clea.
             Paid plans add live avatar minutes with Clea — counted only while
@@ -93,7 +102,7 @@ export default function PricingPage() {
         </div>
 
         {error && (
-          <div className="max-w-2xl mx-auto mb-8 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="max-w-2xl mx-auto mb-8 rounded-lg border border-danger/30 bg-danger-tint px-4 py-3 text-sm text-danger">
             {error}
           </div>
         )}
@@ -102,23 +111,22 @@ export default function PricingPage() {
           {PLAN_ORDER.map((planId) => {
             const plan = PLANS[planId];
             const isCurrent = status?.planId === planId;
-            const highlighted = planId === 'pro';
+            const recommended = planId === 'pro';
             return (
               <div
                 key={planId}
-                className={`card flex flex-col ${highlighted ? 'ring-2 ring-primary-600' : ''}`}
+                className={`card flex flex-col ${recommended ? 'shadow-raised ring-2 ring-action' : ''}`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <h2 className="text-lg font-semibold text-neutral-900">{plan.name}</h2>
-                  {isCurrent && (
-                    <span className="text-xs font-medium text-primary-700 bg-primary-50 px-2 py-1 rounded-full">
-                      Current plan
-                    </span>
-                  )}
+                  <span className="flex items-center gap-2">
+                    {recommended && <Chip tone="accent">Recommended</Chip>}
+                    {isCurrent && <Chip>Current plan</Chip>}
+                  </span>
                 </div>
                 <p className="text-sm text-neutral-500 mb-4">{plan.blurb}</p>
                 <p className="mb-4">
-                  <span className="text-4xl font-bold text-neutral-900">
+                  <span className="font-display text-stat font-semibold leading-none text-ink tabular-nums">
                     ${plan.priceMonthlyUsd}
                   </span>
                   <span className="text-neutral-500"> / month</span>
@@ -126,24 +134,25 @@ export default function PricingPage() {
                 <ul className="space-y-2 mb-6 flex-1">
                   {plan.features.map((feature) => (
                     <li key={feature} className="flex gap-2 text-sm text-neutral-700">
-                      <CheckIcon className="w-5 h-5 text-primary-600 shrink-0" />
+                      <CheckIcon className="w-5 h-5 text-action shrink-0" />
                       {feature}
                     </li>
                   ))}
                 </ul>
-                <button
-                  onClick={() => choose(planId)}
-                  disabled={isCurrent || busy === planId}
-                  className={highlighted ? 'btn-primary w-full' : 'btn-secondary w-full'}
-                >
-                  {isCurrent
-                    ? 'Current plan'
-                    : busy === planId
-                      ? 'Starting checkout…'
-                      : planId === 'free'
-                        ? 'Start free'
-                        : `Choose ${plan.name}`}
-                </button>
+                {isCurrent ? (
+                  <Button variant="secondary" disabled className="w-full">
+                    Current plan
+                  </Button>
+                ) : (
+                  <Button
+                    variant={recommended ? 'primary' : 'secondary'}
+                    loading={busy === planId}
+                    onClick={() => choose(planId)}
+                    className="w-full"
+                  >
+                    {planId === 'free' ? 'Start free' : `Choose ${plan.name}`}
+                  </Button>
+                )}
               </div>
             );
           })}
