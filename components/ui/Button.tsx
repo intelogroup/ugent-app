@@ -7,7 +7,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
  *
  * One primary action per view, in the action blue; the variant grammar is
  * primary / secondary / danger / ghost and nothing else. All states are
- * specified: hover, active (scale 0.97), disabled (45% opacity, no press),
+ * specified: hover, active (scale 0.97), disabled (sunken, muted, no press),
  * loading (label width locked, spinner centered over it, aria-busy).
  * Visuals come from the .btn-* classes in app/globals.css so the React
  * component and the legacy class usages can never drift apart.

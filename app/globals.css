@@ -258,7 +258,7 @@
      on UI, everything under 300ms, press = scale(0.97). No layout animation. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --duration-press: 140ms;
+  --duration-press: 120ms;
   --duration-panel: 240ms;
   --duration-fast: 120ms;
   --duration-instant: 100ms;
@@ -307,7 +307,7 @@ body {
 }
 .btn-primary:hover { background-color: var(--color-action-strong); }
 .btn-primary:active { transform: scale(0.97); background-color: var(--color-action-deep); }
-.btn-primary:disabled { background-color: var(--color-action); opacity: 0.45; box-shadow: none; cursor: not-allowed; transform: none; }
+.btn-primary:disabled { background-color: var(--color-neutral-100); color: var(--color-text-muted); opacity: 1; box-shadow: none; cursor: not-allowed; transform: none; }
 
 .btn-secondary {
   background-color: var(--color-neutral-100);
@@ -782,7 +782,7 @@ body {
   border-radius: 1px;
   background-color: currentColor;
   transform-origin: left center;
-  animation: margin-mark-draw var(--duration-panel) var(--ease-out) both;
+  animation: margin-mark-draw 180ms var(--ease-out) both;
 }
 .margin-mark-tick {
   display: block;
@@ -807,4 +807,11 @@ body {
 @keyframes margin-mark-fade {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+/* Flashcard reveal: content cross-fades instead of hard-swapping (SS5). */
+.reveal-fade { animation: reveal-fade 160ms var(--ease-out) both; }
+@keyframes reveal-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-fade { animation: none; }
 }
