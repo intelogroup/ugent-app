@@ -1,21 +1,12 @@
-import Image from 'next/image'
 import Link from 'next/link'
-import { Newsreader, Plus_Jakarta_Sans } from 'next/font/google'
-import {
-  ArrowRight,
-  Mic2,
-} from 'lucide-react'
+import { Newsreader } from 'next/font/google'
+import { ArrowRight } from 'lucide-react'
 import UgentLogo from '@/components/UgentLogo'
 import SocialProof from '@/components/SocialProof'
 import HeaderActions from '@/components/landing/HeaderActions'
 import HeroProduct from '@/components/landing/HeroProduct'
+import { MarginMark } from '@/components/ui'
 import styles from './landing.module.css'
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-jakarta',
-  display: 'swap',
-})
 
 const newsreader = Newsreader({
   subsets: ['latin'],
@@ -23,24 +14,9 @@ const newsreader = Newsreader({
   display: 'swap',
 })
 
-const platformFeatures = [
-  {
-    title: 'Question-bank driven',
-    text: 'Topic frequency and dependencies shape your 19-week curriculum.',
-  },
-  {
-    title: 'Three focused blocks',
-    text: 'Each block has one task, one resource, and 50 minutes.',
-  },
-  {
-    title: 'Progress at a glance',
-    text: 'Track completed blocks and practice accuracy.',
-  },
-]
-
 export default function Home() {
   return (
-    <main className={`${styles.page} ${jakarta.variable} ${newsreader.variable} ${jakarta.className}`}>
+    <main className={`${styles.page} ${newsreader.variable}`}>
       <header className={styles.header}>
         <Link href="/" className={styles.brand} aria-label="Ugent home">
           <UgentLogo className={styles.logo} />
@@ -59,7 +35,6 @@ export default function Home() {
       </header>
 
       <section className={styles.hero}>
-        <div className={styles.heroGlow} />
         <div className={styles.heroCopy}>
           <h1>
             <span className={styles.heroTitleLead}>Pass your USMLE.</span>
@@ -68,8 +43,11 @@ export default function Home() {
             </span>
           </h1>
           <p className={styles.heroLead}>
-            Ugent turns the question bank into a focused 19-week plan, with clear study blocks, contextual tutoring, and progress you can see.
+            A focused 19-week plan from the question bank, with Clea explaining every miss.
           </p>
+          <div className={styles.heroActions}>
+            <Link href="/auth/signup" className={styles.darkCta}>Start studying free <ArrowRight size={17} /></Link>
+          </div>
           <div className={styles.heroSocialProof}>
             <SocialProof />
           </div>
@@ -115,49 +93,49 @@ export default function Home() {
             </div>
           </div>
 
-          <div className={styles.platformFeatureList}>
-            {platformFeatures.map(({ title, text }) => (
-              <article key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
-            ))}
+          <div className={styles.planNote}>
+            <MarginMark />
+            <p>
+              The refeeding question from the hero lands in a plan like this one:
+              missed items re-enter as review blocks until they stop being missed.
+            </p>
           </div>
         </div>
       </section>
 
       <section className={styles.cleaSection} id="clea">
         <div className={styles.cleaVisual}>
-          <div className={styles.cleaHalo} />
           <div className={styles.cleaPortrait}>
-            <Image src="/clea2-avatar-photo.png" alt="Clea AI study companion" width={270} height={270} priority={false} />
+            <video
+              src="/clea2-avatar-480p.mp4"
+              poster="/clea2-avatar-photo.png"
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-label="Clea, Ugent's AI tutor, in motion"
+            />
           </div>
-          <div className={styles.waveCard}>
-            <Mic2 size={18} />
-            <div className={styles.waveform} aria-hidden="true">
-              {[10, 18, 28, 16, 34, 24, 13, 30, 20, 11, 25, 15].map((height, index) => (
-                <i key={index} style={{ height }} />
-              ))}
-            </div>
-            <span>Voice mode</span>
-          </div>
+          <p className={styles.cleaCaption}>Clea in motion — the same avatar that tutors you live.</p>
         </div>
         <div className={styles.cleaCopy}>
           <h2>Talk through the concept until it clicks.</h2>
           <p>
-            Ask a follow-up, request a simpler explanation, or turn the topic into a quick recall drill out loud and routed in textbook knowledge.
+            Ask her about the refeeding question above — why insulin pulls phosphate
+            into cells, and why E is the answer — out loud, in her voice, until it holds.
           </p>
           <Link href="/auth/signup" className={styles.darkCta}>Try Clea <ArrowRight size={17} /></Link>
         </div>
       </section>
 
       <section className={styles.finalCta}>
-        <div className={styles.finalGlow} />
+        <div className={styles.finalMark}>
+          <MarginMark />
+        </div>
         <h2>Give every study hour a purpose.</h2>
-        <p>Start with a clear plan for what to study next.</p>
+        <p>Start free and your first 50-minute block is already planned — beginning with the questions you are most likely to miss.</p>
         <div>
           <Link href="/auth/signup" className={styles.lightCta}>Start studying free <ArrowRight size={18} /></Link>
-          <Link href="/auth/login" className={styles.ghostCta}>Sign in</Link>
         </div>
       </section>
 
