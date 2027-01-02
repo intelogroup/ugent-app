@@ -41,15 +41,17 @@ describe('/tests', () => {
     expect(screen.queryByText('No completed tests yet')).not.toBeInTheDocument();
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
     expect(container.querySelectorAll('[aria-hidden="true"]')).not.toHaveLength(0);
-    // The stat labels themselves are stable across the load.
-    expect(screen.getByText('Completed')).toBeInTheDocument();
+    // Deslop P2 (SS6.04): the three-stat card is cut — there are no stat
+    // labels to keep stable; the summary line arrives with the data.
+    expect(screen.queryByText('Completed')).not.toBeInTheDocument();
   });
 
-  it('an actually-empty history still renders the zero stats and the empty state', async () => {
+  it('an actually-empty history renders the empty state — no zero-stat card', async () => {
     mockGetAttempts.mockResolvedValue([]);
     render(<TestsPage />);
     expect(await screen.findByText('No completed tests yet')).toBeInTheDocument();
-    expect(screen.getByText('0%')).toBeInTheDocument();
+    // Deslop P2 (SS6.04): no stats render for an empty history.
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
   });
 
   it('a loaded history renders its real stats and rows', async () => {
@@ -59,9 +61,8 @@ describe('/tests', () => {
     ]);
     render(<TestsPage />);
     expect(await screen.findAllByText('Neurology test')).toHaveLength(2);
-    expect(screen.getByText('2')).toBeInTheDocument(); // completed count
-    expect(screen.getByText('60%')).toBeInTheDocument(); // mean of per-test scores
-    expect(screen.getByText('20')).toBeInTheDocument(); // questions answered
+    // Deslop P2 (SS6.04): the stats live in one compact summary line.
+    expect(screen.getByText('2 tests · 60% average · 20 questions')).toBeInTheDocument();
     expect(screen.queryByText('No completed tests yet')).not.toBeInTheDocument();
   });
 });

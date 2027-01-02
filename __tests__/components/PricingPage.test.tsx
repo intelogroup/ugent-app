@@ -32,8 +32,9 @@ describe('/pricing — signed out', () => {
   it('marks Pro as the recommended tier', async () => {
     render(<PricingPage />);
     expect(await screen.findByText('Recommended')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Choose Pro' })).toHaveClass('btn-primary');
-    expect(screen.getByRole('button', { name: 'Choose Premium' })).toHaveClass('btn-secondary');
+    // Deslop P6 (SS6.17): the CTA carries the total.
+    expect(screen.getByRole('button', { name: 'Start Pro · $49/mo' })).toHaveClass('btn-primary');
+    expect(screen.getByRole('button', { name: 'Start Premium · $99/mo' })).toHaveClass('btn-secondary');
   });
 });
 
@@ -46,14 +47,14 @@ describe('/pricing — signed in on Free', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
   });
 
-  it('shows the Free card as the current plan — chip plus a quiet disabled state', async () => {
+  it('shows the Free column as the current plan — chip only, no duplicate button', async () => {
     render(<PricingPage />);
-    const currentButton = await screen.findByRole('button', { name: 'Current plan' });
-    expect(currentButton).toBeDisabled();
-    expect(currentButton).toHaveClass('btn-secondary');
-    // Chip on the card + the button's own label.
-    expect(screen.getAllByText('Current plan')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Choose Pro' })).toBeEnabled();
+    // Deslop P6 (SS6.17): the duplicate disabled "Current plan" button is
+    // cut; the chip alone carries the state.
+    expect(await screen.findByText('Current plan')).toBeInTheDocument();
+    expect(screen.getAllByText('Current plan')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Current plan' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Pro · $49/mo' })).toBeEnabled();
   });
 });
 
@@ -62,9 +63,10 @@ describe('/pricing — signed in on Pro', () => {
 
   it('moves the current-plan state to Pro and keeps Premium purchasable', async () => {
     render(<PricingPage />);
-    expect(await screen.findByRole('button', { name: 'Current plan' })).toBeDisabled();
+    expect(await screen.findByText('Current plan')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Current plan' })).not.toBeInTheDocument();
     expect(screen.getByText('Recommended')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Choose Premium' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Start Premium · $99/mo' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Start free' })).toBeEnabled();
   });
 });
