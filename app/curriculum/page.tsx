@@ -4,14 +4,15 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import DashboardLayout from '@/components/DashboardLayout';
 import { RowsSkeleton, StatSkeleton } from '@/components/ui';
+import { ChevronRightIcon } from '@heroicons/react/24/outline';
 import { curriculumPlanState, daysBetween, localToday } from '@/lib/curriculum/plan-state';
 import type { Curriculum, StudyWeek } from '@/lib/curriculum/types';
 
-const PHASE_CONFIG: Record<string, { color: string; bg: string; border: string; label: string }> = {
-  FOUNDATIONS: { color: 'text-[#11224E]', bg: 'bg-[#F6F5F2]', border: 'border-[#11224E]/30', label: 'Foundations' },
-  ORGAN_SYSTEMS: { color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200', label: 'Organ Systems' },
-  INTEGRATION: { color: 'text-purple-700', bg: 'bg-purple-50', border: 'border-purple-200', label: 'Integration' },
-  FINAL_REVIEW: { color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200', label: 'Final Review' },
+const PHASE_CONFIG: Record<string, { label: string }> = {
+  FOUNDATIONS: { label: 'Foundations' },
+  ORGAN_SYSTEMS: { label: 'Organ Systems' },
+  INTEGRATION: { label: 'Integration' },
+  FINAL_REVIEW: { label: 'Final Review' },
 };
 
 function formatTime(totalMinutes: number): string {
@@ -190,11 +191,10 @@ export default function CurriculumPage() {
             <h1 className="workspace-title">Curriculum</h1>
             <p className="workspace-subtitle">{data.startDate} to {data.examDate} · {data.totalDays} days · {data.totalHours} planned hours{planState === 'in-progress' && daysToExam > 0 ? ` · ${daysToExam} days to your exam` : ''}</p>
           </div>
-          <p className="rounded-full border border-white/80 bg-white/55 px-3 py-1.5 text-xs font-semibold text-neutral-600 shadow-sm backdrop-blur-md">6 study days / week</p>
         </header>
 
         {planState === 'past-date' && (
-          <section aria-label="Plan status" className="glass-panel mb-5 rounded-[22px] p-5">
+          <section aria-label="Plan status" className="mb-5 border-y border-hairline py-5">
             <p className="text-eyebrow text-text-subtle">Plan ended</p>
             <h2 className="mt-1 font-display text-xl font-semibold text-ink">This plan&apos;s exam date has passed</h2>
             <p className="mt-2 max-w-2xl text-body text-text-muted">
@@ -208,7 +208,7 @@ export default function CurriculumPage() {
         )}
 
         {planState === 'not-started' && firstWeek && (
-          <section aria-label="Plan status" className="glass-panel mb-5 rounded-[22px] p-5">
+          <section aria-label="Plan status" className="mb-5 border-y border-hairline py-5">
             <p className="text-eyebrow text-text-subtle">Not started yet</p>
             <h2 className="mt-1 font-display text-xl font-semibold text-ink">Your plan is ready</h2>
             <p className="mt-2 max-w-2xl text-body text-text-muted">
@@ -229,36 +229,24 @@ export default function CurriculumPage() {
           </section>
         )}
 
-        <section className="glass-panel mb-5 overflow-hidden rounded-[22px]">
-          <div className="p-5">
-            <div className="mb-2.5 flex items-baseline justify-between">
-              <span className="text-sm font-semibold text-neutral-800">{planState === 'past-date' ? 'Final progress' : 'Overall progress'}</span>
-              <span className="text-2xl font-bold tracking-tight text-neutral-900">{overallProgress}%</span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200/70">
+        <section className="mb-5 border-y border-hairline py-5">
+          <div className="mb-2.5 flex items-baseline justify-between">
+            <span className="text-sm font-semibold text-ink">{planState === 'past-date' ? 'Final progress' : 'Overall progress'}</span>
+            <span className="tabular-nums text-ink">
+              <span className="text-xl font-semibold">{doneBlocks} / {totalBlocks}</span>
+              <span className="ml-2 text-sm text-text-muted">blocks · {overallProgress}%</span>
+            </span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200">
             <div
-              className="h-full rounded-full bg-primary-600 transition-[width] duration-200"
+              className="h-full rounded-full bg-ink transition-[width] duration-200"
               style={{ width: `${overallProgress}%` }}
             />
-            </div>
-            <p className="mt-2 text-xs text-neutral-500">Exam date: {data.examDate}{planState === 'past-date' ? ' · this plan has ended' : ''}</p>
           </div>
-          <dl className="grid grid-cols-2 border-t border-white/80 sm:grid-cols-4">
-            {[
-              ['Questions', data.overview.totalQuestions],
-              ['Topics', data.overview.totalTopics],
-              ['Weeks', data.weeks.length],
-              ['Prerequisite layers', data.overview.dependencyDepth],
-            ].map(([label, value], index) => (
-              <div key={label} className={`px-5 py-3.5 ${index % 2 ? 'border-l border-white/80' : ''} ${index > 1 ? 'border-t border-white/80 sm:border-t-0' : ''} ${index > 0 ? 'sm:border-l sm:border-white/80' : ''}`}>
-                <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-400">{label}</dt>
-                <dd className="mt-0.5 text-lg font-bold tracking-tight text-neutral-900">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <p className="mt-2 text-xs text-text-muted">Exam date: {data.examDate}{planState === 'past-date' ? ' · this plan has ended' : ''}</p>
         </section>
 
-        <nav aria-label="Curriculum phases" className="glass-panel mb-5 flex gap-1 overflow-x-auto rounded-2xl p-1.5 no-scrollbar">
+        <nav aria-label="Curriculum phases" className="mb-5 flex gap-5 overflow-x-auto border-b border-hairline no-scrollbar">
           {phases.map(phase => {
             const cfg = PHASE_CONFIG[phase];
             const phaseWeeks = data.weeks.filter(w => w.phase === phase);
@@ -274,25 +262,26 @@ export default function CurriculumPage() {
               <button
                 key={phase}
                 onClick={() => scrollToPhase(phase)}
-                className={`pressable flex-shrink-0 rounded-xl border px-3.5 py-2 text-left text-xs font-semibold ${
+                aria-current={activePhase === phase ? 'true' : undefined}
+                className={`pressable flex-shrink-0 border-b-2 px-1 pb-2.5 text-sm font-semibold ${
                   activePhase === phase
-                    ? `${cfg.bg} ${cfg.color} border-white/80 shadow-sm`
-                    : 'border-transparent text-neutral-500 hover:bg-white/55 hover:text-neutral-800'
+                    ? 'border-action text-ink'
+                    : 'border-transparent text-text-muted hover:text-ink'
                 }`}
               >
                 <span>{cfg.label}</span>
-                <span className="ml-2 opacity-60">{phasePct}%</span>
+                <span className="ml-2 tabular-nums text-text-subtle">{phasePct}%</span>
               </button>
             );
           })}
         </nav>
 
-        <details className="glass-panel group mb-6 rounded-2xl px-4 py-3">
+        <details className="group mb-6 border-y border-hairline px-1 py-3">
           <summary className="cursor-pointer text-sm font-semibold text-neutral-700 marker:text-neutral-400">High-yield conditions <span className="ml-1 text-xs font-normal text-neutral-400">({data.overview.topDiseases.length})</span></summary>
           <div className="mb-2 mt-3 flex items-center gap-2">
             <button
               onClick={() => setSortAlpha(d => !d)}
-              className="pressable rounded-lg border border-white/80 bg-white/55 px-2.5 py-1 text-xs font-semibold text-primary-600 hover:bg-white"
+              className="pressable rounded-lg bg-background-primary px-2.5 py-1 text-xs font-semibold text-action-deep shadow-card hover:bg-sunken"
             >
               Sort: {sortAlpha ? 'A-Z' : 'Frequency'}
             </button>
@@ -301,7 +290,7 @@ export default function CurriculumPage() {
             {[...data.overview.topDiseases]
               .sort((a, b) => sortAlpha ? a.name.localeCompare(b.name) : b.count - a.count)
               .map(d => (
-              <span key={d.name} className="rounded-lg border border-white/70 bg-white/45 px-2 py-1 text-xs text-neutral-600">
+              <span key={d.name} className="rounded-lg bg-sunken px-2 py-1 text-xs text-ink">
                 {d.name} ({d.count}x)
               </span>
             ))}
@@ -317,7 +306,7 @@ export default function CurriculumPage() {
           return (
             <section key={phase} id={`phase-${phase}`} className="mb-7 scroll-mt-4">
               <div className="mb-3 flex items-baseline justify-between px-1">
-                <h2 className={`text-sm font-bold ${cfg.color}`}>{cfg.label}</h2>
+                <h2 className="text-sm font-bold text-ink">{cfg.label}</h2>
                 <span className="text-xs text-neutral-400">{phaseWeeks.length} {phaseWeeks.length === 1 ? 'week' : 'weeks'}</span>
               </div>
 
@@ -327,17 +316,15 @@ export default function CurriculumPage() {
                 const allDaysExpanded = week.days.every(d => expandedDays.has(`${d.date}-${week.weekNumber}`));
 
                 return (
-                  <article key={week.weekNumber} className={`glass-panel mb-2 overflow-hidden rounded-2xl border-l-2 ${cfg.border}`}>
+                  <article key={week.weekNumber} className="mb-2 overflow-hidden rounded-2xl border border-hairline bg-background-primary">
                     {/* Week header */}
                     <button
                       onClick={() => toggleWeek(week.weekNumber)}
-                      className="pressable w-full px-4 py-3 text-left hover:bg-white/45"
+                      className="pressable w-full px-4 py-3 text-left hover:bg-sunken"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex min-w-0 items-center gap-3">
-                          <span aria-hidden="true" className={`text-lg leading-none text-neutral-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}>
-                            ›
-                          </span>
+                          <ChevronRightIcon aria-hidden="true" strokeWidth={1.75} className={`h-5 w-5 shrink-0 text-ink transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-neutral-900">
                               Week {week.weekNumber}: {week.phaseLabel}
@@ -350,7 +337,7 @@ export default function CurriculumPage() {
                         <div className="ml-3 flex flex-shrink-0 items-center gap-2.5">
                           <span className="text-xs font-semibold text-neutral-500">{progress.pct}%</span>
                           <div className="h-1.5 w-14 overflow-hidden rounded-full bg-neutral-200/70">
-                            <div className="h-full rounded-full bg-primary-600" style={{ width: `${progress.pct}%` }} />
+                            <div className="h-full rounded-full bg-ink" style={{ width: `${progress.pct}%` }} />
                           </div>
                         </div>
                       </div>
@@ -358,11 +345,11 @@ export default function CurriculumPage() {
 
                     {/* Expanded week content */}
                     {isExpanded && (
-                      <div className="border-t border-white/80 px-3 py-2.5 sm:px-4">
+                      <div className="border-t border-hairline px-3 py-2.5 sm:px-4">
                         <div className="mb-1 flex justify-end">
                           <button
                             onClick={(e) => { e.stopPropagation(); toggleAllDaysInWeek(week); }}
-                            className="pressable rounded-md px-2 py-1 text-[11px] font-semibold text-primary-600 hover:bg-white/60"
+                            className="pressable rounded-md px-2 py-1 text-[11px] font-semibold text-action-deep hover:bg-sunken"
                           >
                             {allDaysExpanded ? 'Collapse all days' : 'Expand all days'}
                           </button>
@@ -378,9 +365,9 @@ export default function CurriculumPage() {
                               {/* Day header */}
                               <button
                                 onClick={() => toggleDay(dayKey)}
-                                className="pressable flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-white/45"
+                                className="pressable flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-sunken"
                               >
-                                <span aria-hidden="true" className={`text-base leading-none text-neutral-400 transition-transform duration-200 ${isDayExpanded ? 'rotate-90' : ''}`}>›</span>
+                                <ChevronRightIcon aria-hidden="true" strokeWidth={1.75} className={`h-5 w-5 shrink-0 text-ink transition-transform duration-200 ${isDayExpanded ? 'rotate-90' : ''}`} />
                                 <div className="flex-1 min-w-0">
                                   <p className="text-xs font-semibold text-neutral-700">
                                     {day.dayOfWeek}, {new Date(day.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
@@ -402,7 +389,7 @@ export default function CurriculumPage() {
                                       <div
                                         key={block.id}
                                         className={`flex items-start gap-2.5 rounded-xl border px-3 py-2 transition-colors ${
-                                          isDone ? 'border-white/70 bg-neutral-100/60 opacity-65' : 'border-white/75 bg-white/40 hover:bg-white/70'
+                                          isDone ? 'border-hairline bg-sunken opacity-65' : 'border-hairline bg-background-primary hover:bg-sunken'
                                         }`}
                                       >
                                         <button
@@ -410,8 +397,8 @@ export default function CurriculumPage() {
                                           aria-label={isDone ? `Mark ${block.title} incomplete` : `Mark ${block.title} complete`}
                                           className={`pressable mt-0.5 flex h-4.5 w-4.5 flex-shrink-0 items-center justify-center rounded-[6px] border ${
                                             isDone
-                                              ? 'bg-primary-600 border-primary-600 text-white'
-                                              : 'border-neutral-300 hover:border-primary-600'
+                                              ? 'bg-action border-action text-white'
+                                              : 'border-neutral-300 hover:border-action'
                                           }`}
                                         >
                                           {isDone && (
@@ -423,12 +410,7 @@ export default function CurriculumPage() {
 
                                         <div className="flex-1 min-w-0">
                                           <div className="flex flex-wrap items-center gap-1.5">
-                                            <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
-                                              block.type === 'READING' ? 'bg-blue-50 text-blue-600' :
-                                              block.type === 'VIDEO' ? 'bg-emerald-50 text-emerald-600' :
-                                              block.type === 'QUESTIONS' ? 'bg-amber-50 text-amber-600' :
-                                              'bg-purple-50 text-purple-600'
-                                            }`}>{block.type}</span>
+                                            <span className="rounded-md bg-sunken px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-text-muted">{block.type}</span>
                                             <span className="truncate text-xs font-semibold text-neutral-700">{block.title}</span>
                                           </div>
                                           <p className="mt-0.5 text-[11px] leading-4 text-neutral-500">{block.description}</p>
@@ -436,12 +418,12 @@ export default function CurriculumPage() {
                                             <p className="mt-0.5 text-[11px] text-neutral-400">Topics: {block.topic}</p>
                                           )}
                                           {block.resources.firstAid && (
-                                            <p className="mt-0.5 text-[11px] text-primary-600">
+                                            <p className="mt-0.5 text-[11px] text-action-deep">
                                               FA: {block.resources.firstAid}
                                             </p>
                                           )}
                                           {block.resources.pathoma && (
-                                            <p className="mt-0.5 text-[11px] text-primary-600">
+                                            <p className="mt-0.5 text-[11px] text-action-deep">
                                               Pathoma: {block.resources.pathoma}
                                             </p>
                                           )}

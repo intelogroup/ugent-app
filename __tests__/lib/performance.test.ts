@@ -194,3 +194,17 @@ describe('focus + coverage grouping', () => {
     expect(three.every((r) => !r.weakest)).toBe(true);
   });
 });
+
+describe('buildTrendPoints same-day aggregation (Deslop P4)', () => {
+  it('collapses two tests on one day into a single weighted point', () => {
+    const morning = Date.UTC(2026, 11, 3, 9);
+    const evening = Date.UTC(2026, 11, 3, 18);
+    const trend = buildTrendPoints([
+      mk({ timestamp: evening, total: 10, correct: 10 }),
+      mk({ timestamp: morning, total: 30, correct: 15 }),
+    ]);
+    expect(trend).toHaveLength(1);
+    expect(trend[0].score).toBe(63); // (15 + 10) / 40 weighted, not the 75 mean
+    expect(trend[0].timestamp).toBe(evening);
+  });
+});

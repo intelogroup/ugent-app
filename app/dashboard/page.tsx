@@ -2,10 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import {
-  ChartPieIcon,
-  Squares2X2Icon,
-} from '@heroicons/react/24/outline';
+import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import DashboardLayout from '@/components/DashboardLayout';
 import {
   Sparkline,
@@ -27,8 +24,6 @@ export default function Home() {
   // null = still loading. The page renders skeletons until the history
   // lands — never a flash of zeros that reads as real data.
   const [attempts, setAttempts] = useState<QuizAttempt[] | null>(null);
-  const [blocksCompleted, setBlocksCompleted] = useState(0);
-  const [totalBlocks, setTotalBlocks] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -36,27 +31,6 @@ export default function Home() {
     getQuizAttempts().then((nextAttempts) => {
       if (active) setAttempts(nextAttempts);
     });
-
-    fetch('/api/curriculum-progress')
-      .then((r) => r.json())
-      .then((json) => {
-        if (active && Array.isArray(json.blockIds)) setBlocksCompleted(json.blockIds.length);
-      })
-      .catch(() => {});
-
-    fetch('/api/curriculum')
-      .then((r) => r.json())
-      .then((json) => {
-        if (!active || !json.curriculum?.weeks) return;
-        let total = 0;
-        for (const week of json.curriculum.weeks) {
-          for (const day of week.days ?? []) {
-            total += (day.blocks ?? []).length;
-          }
-        }
-        setTotalBlocks(total);
-      })
-      .catch(() => {});
 
     return () => {
       active = false;
@@ -67,43 +41,22 @@ export default function Home() {
   const totalQuestions = loaded.reduce((sum, attempt) => sum + attempt.total, 0);
   const hero = buildAccuracyHero(loaded);
   const systemFocus = buildFocusRows(loaded);
-  const curriculumProgress = totalBlocks > 0 ? Math.min(Math.round((blocksCompleted / totalBlocks) * 100), 100) : 0;
+  const recent = loaded.length > 0 ? loaded[loaded.length - 1] : null;
+  const recentScore = recent && recent.total > 0 ? Math.round((recent.correct / recent.total) * 100) : 0;
 
   return (
     <DashboardLayout>
       <div className="mx-auto max-w-[1280px] space-y-6">
-        <header>
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-2xl! font-bold text-neutral-900">Good morning</h1>
-          <p className="mt-1 text-sm text-neutral-500">Here is your study progress at a glance.</p>
-        </header>
-
-        <section aria-label="Study actions" className="grid gap-3 md:grid-cols-[1.6fr_1fr]">
           <Link
             href="/create-test"
-            className="pressable group flex min-h-20 items-center gap-4 rounded-[20px] bg-action px-5 py-4 text-white shadow-card transition-colors hover:bg-action-strong"
+            className="pressable inline-flex items-center gap-2 rounded-full bg-action py-3 pl-5 pr-4 text-sm font-semibold text-white shadow-card transition-colors hover:bg-action-strong"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white/15">
-              <Squares2X2Icon className="h-5 w-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold">Start new test</span>
-              <span className="mt-0.5 block text-xs text-white/80">Build a focused practice block</span>
-            </span>
+            Start new test
+            <ArrowRightIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </Link>
-
-          <Link
-            href="/curriculum"
-            className="pressable card group flex min-h-20 items-center gap-3"
-          >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-action-tint text-action">
-              <ChartPieIcon className="h-[18px] w-[18px]" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-neutral-900">Curriculum</span>
-              <span className="mt-0.5 block text-xs text-neutral-400">View your schedule</span>
-            </span>
-          </Link>
-        </section>
+        </header>
 
         <section aria-labelledby="progress-heading">
           <div className="mb-3">
@@ -114,7 +67,6 @@ export default function Home() {
           {attempts === null ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <div className="sm:col-span-2"><StatSkeleton /></div>
-              <StatSkeleton />
               <StatSkeleton />
               <StatSkeleton />
             </div>
@@ -138,7 +90,7 @@ export default function Home() {
                       <span className="text-text-muted">No change vs your earlier tests</span>
                     ) : (
                       <span className={hero.deltaPoints > 0 ? 'text-emerald-700' : 'text-danger'}>
-                        {hero.deltaPoints > 0 ? '▲' : '▼'} {Math.abs(hero.deltaPoints)} pts vs your earlier tests
+                        {hero.deltaPoints > 0 ? '↑' : '↓'} {Math.abs(hero.deltaPoints)} pts vs your earlier tests
                       </span>
                     )
                   }
@@ -146,43 +98,24 @@ export default function Home() {
               </div>
 
               <StatBlock
-                className="h-full"
+                className="h-full border-hairline xl:border-l xl:pl-6"
                 label="Tests completed"
                 value={loaded.length.toString()}
                 delta={<span className="text-text-muted">Practice sessions</span>}
               />
 
               <StatBlock
-                className="h-full"
+                className="h-full border-hairline xl:border-l xl:pl-6"
                 label="Questions solved"
                 value={totalQuestions.toLocaleString()}
                 delta={<span className="text-text-muted">Total question volume</span>}
               />
 
-              <StatBlock
-                className="h-full"
-                label="Curriculum blocks"
-                value={
-                  <>
-                    {blocksCompleted}
-                    {totalBlocks > 0 && (
-                      <span className="ml-1 text-base font-medium text-text-subtle">/ {totalBlocks}</span>
-                    )}
-                  </>
-                }
-                delta={
-                  <span className="block">
-                    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
-                      <span className="block h-full rounded-full bg-action" style={{ width: `${curriculumProgress}%` }} />
-                    </span>
-                    <span className="mt-1.5 block text-text-muted">{curriculumProgress}% complete</span>
-                  </span>
-                }
-              />
             </div>
           )}
         </section>
 
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-labelledby="focus-heading">
           <div className="mb-3">
             <h2 id="focus-heading" className="text-base! font-semibold text-neutral-900">Current focus</h2>
@@ -192,7 +125,7 @@ export default function Home() {
           {attempts === null ? (
             <RowsSkeleton rows={3} />
           ) : (
-            <div className="card">
+            <div className="border-y border-hairline px-1 py-1">
               {loaded.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                   <p className="text-sm font-medium text-neutral-700">Your focus areas will appear here</p>
@@ -213,12 +146,37 @@ export default function Home() {
                     detail: `${system.total} questions · ${system.tests} ${system.tests === 1 ? 'test' : 'tests'}`,
                     accuracy: system.accuracy,
                     tone: 'warning' as const,
+                    // A single-system row can be studied directly; a
+                    // shaped multi-focus label cannot, so it carries
+                    // no action rather than a wrong one.
+                    action: system.fullLabel
+                      ? undefined
+                      : {
+                          label: 'Study 10',
+                          href: `/quiz?limit=10&mode=tutor&system=${encodeURIComponent(system.label)}`,
+                        },
                   }))}
                 />
               )}
             </div>
           )}
         </section>
+
+        {attempts !== null && recent && (
+          <aside aria-label="Most recent test" className="rounded-2xl bg-background-primary p-5 shadow-card">
+            <p className="text-micro font-semibold uppercase text-text-muted">Most recent test</p>
+            <p className="mt-3 text-sm font-semibold text-ink">{recent.subject || recent.system || 'Mixed'} test</p>
+            <p className="mt-1 text-xs tabular-nums text-text-muted">
+              {new Date(recent.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+              {' · '}{recent.total} questions · {recent.total - recent.correct} incorrect
+            </p>
+            <p className="mt-3 text-stat leading-none tabular-nums text-ink">{recentScore}%</p>
+            <Link href="/tests" className="mt-4 inline-block text-sm font-semibold text-action-deep underline decoration-action/40 underline-offset-4 hover:text-action">
+              All tests
+            </Link>
+          </aside>
+        )}
+        </div>
       </div>
     </DashboardLayout>
   );
