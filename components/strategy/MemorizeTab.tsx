@@ -3,17 +3,14 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   CheckCircleIcon,
-  SparklesIcon,
   FunnelIcon,
   MagnifyingGlassIcon,
   EyeIcon,
-  BookOpenIcon,
   FlagIcon,
   ChatBubbleLeftIcon,
-  HeartIcon,
   ClipboardDocumentIcon,
 } from '@heroicons/react/24/outline';
-import { CheckCircleIcon as CheckCircleIconSolid, CheckIcon, HeartIcon as HeartIconSolid } from '@heroicons/react/24/solid';
+import { CheckCircleIcon as CheckCircleIconSolid, CheckIcon } from '@heroicons/react/24/solid';
 import CardCarousel from './CardCarousel';
 import { SegmentedControl } from '@/components/ui';
 import { syncFeedback, syncState } from '@/lib/drill-feedback-store';
@@ -492,9 +489,8 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
               value: 'qbank',
               label: (
                 <span className="flex items-center gap-1.5">
-                  <SparklesIcon className="w-4 h-4" />
-                  Active Question Bank Clues
-                  <span className="bg-neutral-200 text-neutral-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                  Question Bank Clues
+                  <span className="tabular-nums text-text-muted">
                     {qbankMastered}/{qbankTotal}
                   </span>
                 </span>
@@ -504,9 +500,8 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
               value: 'concepts',
               label: (
                 <span className="flex items-center gap-1.5">
-                  <BookOpenIcon className="w-4 h-4" />
-                  Curated Concept Pairs
-                  <span className="bg-neutral-200 text-neutral-600 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                  Concept Pairs
+                  <span className="tabular-nums text-text-muted">
                     {conceptsMastered}/{conceptsTotal}
                   </span>
                 </span>
@@ -516,25 +511,23 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
           className="md:col-span-2 w-full max-w-md"
         />
 
-        {/* Progress Bar Card */}
-        <div className="card p-3 flex flex-col justify-center bg-white border border-neutral-200 shadow-sm">
-          <div className="flex justify-between items-center mb-1">
-            <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wide">
-              Mastery Progress ({subTab === 'qbank' ? 'QBank' : 'Concepts'})
-            </span>
-            <span className="text-xs font-bold text-neutral-800">{percentComplete}%</span>
-          </div>
-          <div className="w-full bg-neutral-100 rounded-full h-2">
+        {/* Mastery as a one-line header meter (SS6.19), not a card. */}
+        <div className="flex items-center gap-3">
+          <span className="whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-text-muted">
+            Mastery · {subTab === 'qbank' ? 'QBank clues' : 'Concept pairs'}
+          </span>
+          <div className="h-1.5 min-w-16 flex-1 overflow-hidden rounded-full bg-sunken">
             <div
-              className="bg-action h-2 rounded-full transition-all duration-500"
+              className="h-full rounded-full bg-ink transition-[width] duration-[240ms]"
               style={{ width: `${percentComplete}%` }}
             />
           </div>
+          <span className="text-xs font-bold tabular-nums text-ink">{percentComplete}%</span>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="card p-4 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between border border-neutral-200 shadow-sm">
+      <div className="flex flex-col gap-4 border-y border-hairline py-3 md:flex-row md:items-center md:justify-between">
         {/* Left filters */}
         <div className="flex flex-wrap items-center gap-3">
           {/* System select pill */}
@@ -557,14 +550,18 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
           {/* Mastered Filter toggle */}
           <button
             onClick={() => setShowMastered(!showMastered)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-              showMastered
-                ? 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100'
-                : 'bg-action-tint text-action-deep border-transparent'
-            }`}
+            aria-pressed={showMastered}
+            className="flex items-center gap-2 text-xs font-semibold text-ink"
           >
-            <CheckCircleIcon className="w-3.5 h-3.5" />
-            {showMastered ? 'Showing All Cards' : 'Hiding Mastered'}
+            <span
+              aria-hidden="true"
+              className={`grid h-4 w-4 place-items-center rounded-[4px] border transition-colors ${
+                showMastered ? 'border-action bg-action text-white' : 'border-neutral-300 bg-background-primary'
+              }`}
+            >
+              {showMastered && <CheckIcon className="h-3 w-3" strokeWidth={3} />}
+            </span>
+            Show mastered
           </button>
 
           {/* Card study mode toggle (only for QBank clues) */}
@@ -607,7 +604,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
         <CardCarousel
           items={filteredQBank}
           keyFn={(card) => card.id}
-          maxWidthClassName="max-w-xl"
+          maxWidthClassName="max-w-[640px]"
           resetKey={`qbank-${selectedSystem}-${searchQuery}-${showMastered}`}
           initialIndex={Math.min(qbankIndex, Math.max(0, filteredQBank.length - 1))}
           onIndexChange={handleQbankIndexChange}
@@ -619,7 +616,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
             return (
               <div
                 className={`card flex flex-col justify-between min-h-[260px] border ${
-                  isMastered ? 'border-emerald-200 bg-emerald-50/10' : 'border-neutral-200 bg-white'
+                  'border-hairline bg-background-primary'
                 }`}
               >
                 <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
@@ -777,14 +774,6 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                       >
                         {copiedId === card.id ? <CheckIcon className="w-4 h-4" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
                       </button>
-                      <button
-                        onClick={(e) => toggleLiked(card.id, e)}
-                        className={`pressable p-1 rounded hover:bg-pink-50 transition-colors ${likedIds.includes(card.id) ? 'text-pink-600' : 'text-neutral-300 hover:text-pink-600'}`}
-                        title={likedIds.includes(card.id) ? 'Unlike' : 'Like'}
-                        aria-label={likedIds.includes(card.id) ? 'Unlike' : 'Like'}
-                      >
-                        {likedIds.includes(card.id) ? <HeartIconSolid className="w-4 h-4" /> : <HeartIcon className="w-4 h-4" />}
-                      </button>
                       {isMastered && (
                         <span className="text-emerald-600 font-semibold flex items-center gap-0.5 text-[10px]">
                           <CheckIcon className="w-3 h-3 text-emerald-600" /> Mastered
@@ -813,7 +802,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
             return (
               <div
                 className={`card flex flex-col justify-between min-h-[260px] border ${
-                  isMastered ? 'border-emerald-200 bg-emerald-50/10' : 'border-neutral-200 bg-white'
+                  'border-hairline bg-background-primary'
                 }`}
               >
                 <div className="p-4 bg-neutral-50/50 border-b border-neutral-100 flex items-center justify-between">
@@ -1014,14 +1003,6 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                         aria-label="Copy visible card text"
                       >
                         {copiedId === pair.id ? <CheckIcon className="w-4 h-4" /> : <ClipboardDocumentIcon className="w-4 h-4" />}
-                      </button>
-                      <button
-                        onClick={(e) => toggleLiked(pair.id, e)}
-                        className={`pressable p-1 rounded hover:bg-pink-50 transition-colors ${likedIds.includes(pair.id) ? 'text-pink-600' : 'text-neutral-300 hover:text-pink-600'}`}
-                        title={likedIds.includes(pair.id) ? 'Unlike' : 'Like'}
-                        aria-label={likedIds.includes(pair.id) ? 'Unlike' : 'Like'}
-                      >
-                        {likedIds.includes(pair.id) ? <HeartIconSolid className="w-4 h-4" /> : <HeartIcon className="w-4 h-4" />}
                       </button>
                       {isMastered && (
                         <span className="text-emerald-600 font-semibold flex items-center gap-0.5 text-[10px]">

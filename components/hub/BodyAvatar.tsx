@@ -49,6 +49,7 @@ export default function BodyAvatar({ sex, region, onRegion }: Props) {
             }}
           >
             <circle className={s.dotHit} cx={x} cy={y} r={2.8} />
+            {on && <circle className={s.dotRing} cx={x} cy={y} r={3.2} />}
             <circle className={s.dotCore} cx={x} cy={y} r={on ? 2.2 : DOT_R} />
             <text className={s.dotLabel} x={labelLeft ? x - 3.6 : x + 3.6} y={y + 0.9} textAnchor={labelLeft ? 'end' : 'start'}>
               {r.label}

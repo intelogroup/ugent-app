@@ -34,7 +34,7 @@ export const LABEL_DENSITY = 1;
 export const LABEL_GRID_CELL_SIZE = 100;
 
 /** The explorer canvas background (StrategyGraphExplorer's stage). */
-export const GRAPH_BACKGROUND = '#FAF9F7';
+export const GRAPH_BACKGROUND = '#F7F3EC';
 
 interface NodeLabelData {
   x: number;
@@ -64,6 +64,56 @@ export const LABEL_GAP = 3;
  * label legible where it crosses edges; the placement pass is what
  * keeps it from crossing discs and other labels in the first place.
  */
+/**
+ * Hover-canvas drawer for the SELECTED node (Sigma setting
+ * `defaultDrawNodeHover`). Sigma re-draws a highlighted node's label on
+ * the hover canvas; with the stock drawer that produced a second,
+ * offset copy of the label under the caption — the faint "ghost label"
+ * flagged in the deslop audit (SS6.06). This drawer paints ONLY the
+ * caption background (surface fill, hairline edge) behind the label the
+ * label canvas already drew with drawNodeLabelWithHalo — one label,
+ * one caption box.
+ */
+export function drawNodeHoverBackground(
+  context: CanvasRenderingContext2D,
+  data: NodeLabelData,
+  settings: NodeLabelSettings,
+): void {
+  if (!data.label) return;
+  const size = settings.labelSize;
+  context.font = `${settings.labelWeight} ${size}px ${settings.labelFont}`;
+  const width = context.measureText(data.label).width;
+  const placement = data.labelPlacement ?? 'right';
+  let x: number;
+  let y: number;
+  switch (placement) {
+    case 'left':
+      x = data.x - data.size - LABEL_GAP - width;
+      y = data.y + size / 3;
+      break;
+    case 'below':
+      x = data.x - width / 2;
+      y = data.y + data.size + LABEL_GAP + size / 2;
+      break;
+    case 'above':
+      x = data.x - width / 2;
+      y = data.y - data.size - LABEL_GAP - size / 2;
+      break;
+    default:
+      x = data.x + data.size + LABEL_GAP;
+      y = data.y + size / 3;
+  }
+  const padX = 6;
+  const padY = 4;
+  context.beginPath();
+  context.roundRect(x - padX, y - size / 2 - padY, width + padX * 2, size + padY * 2, 6);
+  context.fillStyle = '#FFFEFA';
+  context.fill();
+  context.strokeStyle = 'rgba(16, 31, 60, 0.10)';
+  context.lineWidth = 1;
+  context.stroke();
+}
+
 export function drawNodeLabelWithHalo(
   context: CanvasRenderingContext2D,
   data: NodeLabelData,

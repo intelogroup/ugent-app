@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRightIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import DashboardLayout from '@/components/DashboardLayout';
-import { Chip } from '@/components/ui';
 import type { SystemDiseaseGroup } from '@/lib/curriculum/disease-reference';
 
 const INITIAL_VISIBLE_DISEASES = 60;
@@ -47,8 +46,6 @@ export default function DiseaseReferencePage() {
     : filtered[0]?.system ?? '';
   const activeGroup = filtered.find(system => system.system === activeSystem);
   const activeQuestionCount = activeGroup?.diseases.reduce((sum, disease) => sum + disease.questionCount, 0) ?? 0;
-  const totalDiseases = data.reduce((sum, system) => sum + system.diseases.length, 0);
-  const totalQuestions = data.reduce((sum, system) => sum + system.totalQuestions, 0);
   const matchingDiseases = filtered.reduce((sum, system) => sum + system.diseases.length, 0);
 
   const selectSystem = (system: string) => {
@@ -77,7 +74,7 @@ export default function DiseaseReferencePage() {
       <DashboardLayout>
         <div className="flex min-h-[60vh] items-center justify-center">
           <div className="text-center">
-            <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-[#11224E]/25 border-t-[#11224E]" />
+            <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-ink/25 border-t-ink" />
             <p className="text-sm text-neutral-500">Loading disease reference</p>
           </div>
         </div>
@@ -105,13 +102,9 @@ export default function DiseaseReferencePage() {
             <h1 className="workspace-title">Disease reference</h1>
             <p className="workspace-subtitle">Find the mechanism, defining findings, and discriminating clues without leaving your study flow.</p>
           </div>
-          <div className="flex gap-2 text-xs font-semibold text-neutral-600">
-            <span className="rounded-full border border-white/80 bg-white/55 px-3 py-1.5 shadow-sm backdrop-blur-md">{totalDiseases.toLocaleString()} topics</span>
-            <span className="hidden rounded-full border border-white/80 bg-white/55 px-3 py-1.5 shadow-sm backdrop-blur-md sm:block">{totalQuestions.toLocaleString()} questions</span>
-          </div>
         </header>
 
-        <div className="glass-panel mb-4 rounded-2xl p-2">
+        <div className="mb-4">
           <label className="relative block">
             <span className="sr-only">Search disease reference</span>
             <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
@@ -120,7 +113,7 @@ export default function DiseaseReferencePage() {
               placeholder="Search diseases, symptoms, mechanisms, or discriminators"
               value={search}
               onChange={event => updateSearch(event.target.value)}
-              className="h-11 w-full rounded-xl border border-white/80 bg-white/55 pl-9 pr-10 text-sm text-neutral-800 shadow-sm outline-none transition-[background-color,border-color,box-shadow] duration-150 placeholder:text-neutral-400 focus:border-[#11224E]/30 focus:bg-white/85 focus:shadow-[0_0_0_3px_rgba(17,34,78,0.08)]"
+              className="h-11 w-full rounded-lg border border-hairline bg-background-primary pl-9 pr-10 text-sm text-ink shadow-card outline-none transition-[border-color] duration-150 placeholder:text-text-subtle focus:border-action"
             />
             {search && (
               <button
@@ -135,13 +128,33 @@ export default function DiseaseReferencePage() {
           </label>
         </div>
 
+        {!normalizedSearch && data.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-1.5">
+            <span className="text-micro font-semibold uppercase text-text-muted">High-yield</span>
+            {data
+              .flatMap(system => system.diseases)
+              .sort((a, b) => b.questionCount - a.questionCount)
+              .slice(0, 5)
+              .map(disease => (
+                <button
+                  key={disease.diseaseName}
+                  type="button"
+                  onClick={() => updateSearch(disease.diseaseName)}
+                  className="pressable rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:bg-neutral-200"
+                >
+                  {disease.diseaseName}
+                </button>
+              ))}
+          </div>
+        )}
+
         <div className="mb-4 lg:hidden">
           <label htmlFor="disease-system" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-400">System</label>
           <select
             id="disease-system"
             value={activeSystem}
             onChange={event => selectSystem(event.target.value)}
-            className="glass-panel h-11 w-full rounded-xl px-3 text-sm font-semibold text-neutral-800 outline-none"
+            className="h-11 w-full rounded-lg border border-hairline bg-background-primary px-3 text-sm font-semibold text-ink outline-none"
           >
             {filtered.map(system => (
               <option key={system.system} value={system.system}>{system.system} · {system.diseases.length}</option>
@@ -150,8 +163,8 @@ export default function DiseaseReferencePage() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[248px_minmax(0,1fr)]">
-          <aside className="glass-panel hidden self-start overflow-hidden rounded-[22px] lg:block">
-            <div className="border-b border-white/80 px-4 py-3.5">
+          <aside className="hidden self-start lg:block">
+            <div className="border-b border-hairline px-2 py-3.5">
               <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-400">Systems</p>
               <p className="mt-1 text-xs text-neutral-500">{filtered.length} with matches</p>
             </div>
@@ -163,30 +176,33 @@ export default function DiseaseReferencePage() {
                     key={system.system}
                     type="button"
                     onClick={() => selectSystem(system.system)}
-                    className={`pressable flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left ${isActive ? 'bg-white/85 text-neutral-900 shadow-sm' : 'text-neutral-600 hover:bg-white/50 hover:text-neutral-900'}`}
+                    className={`pressable flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left ${isActive ? 'bg-sunken text-ink' : 'text-text-muted hover:bg-sunken hover:text-ink'}`}
                   >
                     <span className="min-w-0 truncate text-xs font-semibold">{system.system}</span>
-                    <span className={`text-[11px] font-semibold ${isActive ? 'text-[#11224E]' : 'text-neutral-400'}`}>{system.diseases.length}</span>
+                    <span className="text-[11px] font-semibold tabular-nums text-text-muted">{system.diseases.length}</span>
                   </button>
                 );
               })}
             </nav>
           </aside>
 
-          <main className="glass-panel min-w-0 overflow-hidden rounded-[22px]">
+          <main className="min-w-0">
             {activeGroup ? (
               <>
-                <div className="flex items-end justify-between gap-4 border-b border-white/80 px-4 py-4 sm:px-5">
+                <div className="flex items-end justify-between gap-4 border-b border-hairline px-4 py-4 sm:px-5">
                   <div className="min-w-0">
                     <h2 className="truncate text-base font-semibold tracking-tight text-neutral-900">{activeGroup.system}</h2>
                     <p className="mt-1 text-xs text-neutral-500">
                       {activeGroup.diseases.length} {normalizedSearch ? 'matching ' : ''}topics · {activeQuestionCount.toLocaleString()} questions
                     </p>
                   </div>
-                  {normalizedSearch && <span className="whitespace-nowrap text-xs font-semibold text-[#11224E]">{matchingDiseases} total matches</span>}
+                  {normalizedSearch && <span className="whitespace-nowrap text-xs font-semibold text-ink">{matchingDiseases} total matches</span>}
+                </div>
+                <div className="flex items-center justify-end border-b border-hairline px-4 py-1.5 sm:px-5">
+                  <span className="text-micro font-semibold uppercase text-text-muted">Questions</span>
                 </div>
 
-                <div className="divide-y divide-white/80">
+                <div className="divide-y divide-hairline">
                   {activeGroup.diseases.slice(0, visibleCount).map(disease => {
                     const key = `${activeGroup.system}::${disease.diseaseName}`;
                     const isExpanded = expandedDiseases.has(key);
@@ -196,13 +212,13 @@ export default function DiseaseReferencePage() {
                           type="button"
                           aria-expanded={isExpanded}
                           onClick={() => toggleDisease(key)}
-                          className="group flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/45 sm:px-5"
+                          className="group flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-150 hover:bg-sunken sm:px-5"
                         >
-                          <ChevronRightIcon className={`h-3.5 w-3.5 flex-shrink-0 text-neutral-400 transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`} />
+                          <ChevronRightIcon strokeWidth={1.75} className={`h-4 w-4 flex-shrink-0 text-text-muted transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`} />
                           <span className="min-w-0 flex-1 truncate text-ui font-medium text-ink">{disease.diseaseName}</span>
                           {disease.topicType !== 'DISEASE' && (
-                            <span className="hidden flex-none sm:block">
-                              <Chip>{disease.topicType}</Chip>
+                            <span className="hidden flex-none text-micro font-semibold uppercase tracking-wide text-text-muted sm:block">
+                              {disease.topicType}
                             </span>
                           )}
                           <span className="flex-none text-ui font-semibold tabular-nums text-ink">
@@ -212,7 +228,7 @@ export default function DiseaseReferencePage() {
                         </button>
 
                         {isExpanded && (
-                          <div className="glass-quiet mx-3 mb-3 rounded-xl p-4 sm:mx-5">
+                          <div className="mx-3 mb-3 rounded-lg bg-sunken p-4 sm:mx-5">
                             {disease.mechanism && (
                               <div className="mb-4">
                                 <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-400">Mechanism</p>
@@ -220,9 +236,9 @@ export default function DiseaseReferencePage() {
                               </div>
                             )}
                             <div className="grid gap-4 md:grid-cols-3">
-                              <FindingGroup label="Key findings" items={disease.keySymptoms} tone="cyan" />
-                              <FindingGroup label="Discriminators" items={disease.discriminators} tone="amber" />
-                              <FindingGroup label="High-yield clues" items={disease.highLeverageClues} tone="emerald" />
+                              <FindingGroup label="Key findings" items={disease.keySymptoms} />
+                              <FindingGroup label="Discriminators" items={disease.discriminators} />
+                              <FindingGroup label="High-yield clues" items={disease.highLeverageClues} />
                             </div>
                           </div>
                         )}
@@ -232,7 +248,7 @@ export default function DiseaseReferencePage() {
                 </div>
 
                 {activeGroup.diseases.length > visibleCount && (
-                  <div className="border-t border-white/80 p-3 text-center">
+                  <div className="border-t border-hairline p-3 text-center">
                     <button
                       type="button"
                       onClick={() => setVisibleCount(count => count + INITIAL_VISIBLE_DISEASES)}
@@ -257,21 +273,15 @@ export default function DiseaseReferencePage() {
   );
 }
 
-function FindingGroup({ label, items, tone }: { label: string; items: string[]; tone: 'cyan' | 'amber' | 'emerald' }) {
+function FindingGroup({ label, items }: { label: string; items: string[] }) {
   if (items.length === 0) return null;
-
-  const toneClasses = {
-    cyan: 'border-cyan-100/80 bg-cyan-50/65 text-cyan-800',
-    amber: 'border-amber-100/80 bg-amber-50/65 text-amber-800',
-    emerald: 'border-emerald-100/80 bg-emerald-50/65 text-emerald-800',
-  }[tone];
 
   return (
     <div>
-      <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-neutral-400">{label}</p>
+      <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-text-muted">{label}</p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {items.map((item, index) => (
-          <span key={`${item}-${index}`} className={`rounded-lg border px-2 py-1 text-[11px] leading-4 ${toneClasses}`}>{item}</span>
+          <span key={`${item}-${index}`} className="rounded-lg border border-hairline bg-background-primary px-2 py-1 text-[11px] leading-4 text-ink">{item}</span>
         ))}
       </div>
     </div>
