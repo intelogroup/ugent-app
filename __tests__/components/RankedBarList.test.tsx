@@ -2,7 +2,7 @@
  * RankedBarList (UI revamp, study §6): labels are never truncated — the
  * old Analytics coverage rows clipped multi-focus labels mid-string with
  * "…" via the truncate class. This pins the full label, the absence of
- * any truncation utility, and the one-property color grammar (action vs
+ * any truncation utility, and the one-property color grammar (ink vs
  * warning tone).
  */
 import { render, screen } from '@testing-library/react';
@@ -44,7 +44,9 @@ describe('RankedBarList', () => {
     expect(name).toHaveAttribute('title', 'Hematology & Oncology, Neurology, Renal, Respiratory');
   });
 
-  it('bar color encodes only the tone: action accent vs warning amber', () => {
+  // Deslop Tell 3 + §6.05 (residuals pass): bars are data, not actions —
+  // the 'action' tone renders ink, never the filled accent.
+  it('bar color encodes only the tone: ink vs warning amber', () => {
     const { container } = render(
       <RankedBarList
         rows={[
@@ -54,7 +56,8 @@ describe('RankedBarList', () => {
       />,
     );
     const bars = container.querySelectorAll('.rounded-full.h-full');
-    expect(bars[0].className).toContain('bg-action');
+    expect(bars[0].className).toContain('bg-ink');
+    expect(bars[0].className).not.toContain('bg-action');
     expect(bars[1].className).toContain('bg-amber-500');
     expect((bars[1] as HTMLElement).style.width).toBe('30%');
   });

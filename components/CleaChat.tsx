@@ -360,7 +360,7 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
           type="button"
           onClick={startLive}
           aria-label="Start Clea Live"
-          className="flex items-center gap-1 rounded-full bg-action px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-action-strong focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2"
+          className="flex items-center gap-1 rounded-full bg-action-tint px-2.5 py-1.5 text-xs font-semibold text-action-deep transition hover:bg-action-tint/70 focus:outline-none focus:ring-2 focus:ring-action focus:ring-offset-2"
         >
           <BoltIcon className="h-3.5 w-3.5" />
           Live
@@ -587,9 +587,9 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
     );
   }
 
-  return (
-    <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 md:bottom-6 md:right-6">
-      {mode === 'chat' ? (
+  if (mode === 'chat') {
+    return (
+      <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50 md:bottom-6 md:right-6">
         <section
           role="dialog"
           aria-label="Clea study assistant"
@@ -600,32 +600,42 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
           {messageList}
           {composer}
         </section>
-      ) : (
-        <div className="relative flex items-end justify-end">
-          {micActive && (
-            <p className="absolute bottom-1 right-16 whitespace-nowrap rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-raised" aria-live="polite">
-              Listening...
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => setMode('chat')}
-            aria-label="Open Clea study assistant"
-            className="group relative block h-14 w-14 overflow-hidden rounded-full shadow-float transition duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-ink focus:ring-offset-2 lg:hidden"
-          >
-            <img src="/clea2-avatar-photo.png" alt="" className="h-full w-full object-cover" />
+      </div>
+    );
+  }
+
+  // Closed state below lg (Deslop residuals, Ruling 7): no floating round
+  // launcher. Clea docks as a full-width bottom bar — portrait + name +
+  // state — and DashboardLayout reserves a matching bottom exclusion zone
+  // (pb-24 on the content column) so no page content ever renders beneath
+  // it. On lg+ the Sidebar presence card is the door and this renders
+  // nothing visible (lg:hidden).
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-50 lg:hidden">
+      <div className="border-t border-hairline bg-background-primary pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(31,36,55,0.06)]">
+        <button
+          type="button"
+          onClick={() => setMode('chat')}
+          aria-label="Open Clea study assistant"
+          className="pressable flex h-14 w-full items-center gap-3 px-4 text-left focus:outline-none focus:ring-2 focus:ring-inset focus:ring-action"
+        >
+          <span className="relative shrink-0">
+            <img src="/clea2-avatar-photo.png" alt="" className="h-9 w-9 rounded-full object-cover" />
             {micActive && (
               <span
                 aria-hidden="true"
-                className="absolute right-0 top-0 h-3.5 w-3.5 animate-pulse rounded-full border-[3px] border-white bg-rose-500"
+                className="absolute -right-0.5 -top-0.5 h-3 w-3 animate-pulse rounded-full border-2 border-white bg-rose-500"
               />
             )}
-            <span className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md bg-ink px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              Ask Clea
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold leading-5 text-ink">Ask Clea</span>
+            <span className="block truncate text-xs leading-4 text-text-muted" aria-live="polite">
+              {micActive ? 'Listening…' : 'Study assistant · tap to open'}
             </span>
-          </button>
-        </div>
-      )}
+          </span>
+        </button>
+      </div>
     </div>
   );
 }

@@ -60,7 +60,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               sidebarCollapsed ? 'lg:ml-[76px]' : 'lg:ml-[264px]'
             }`}
           >
-            <div className="min-h-full px-4 py-5 sm:px-6 lg:h-full lg:overflow-y-auto lg:px-8 lg:py-7">
+            {/* Below lg, Clea docks as a fixed bottom bar (CleaChat closed
+                state); the pb-24 exclusion zone keeps every page's last
+                content clear of it. /clea hosts the full surface instead,
+                so it pays no such tax. */}
+            <div className={`min-h-full px-4 pt-5 sm:px-6 lg:h-full lg:overflow-y-auto lg:px-8 lg:py-7 ${onCleaPage ? 'pb-5' : 'pb-24'}`}>
               {children}
             </div>
           </main>

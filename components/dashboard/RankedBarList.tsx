@@ -6,8 +6,11 @@
  * are NEVER truncated — a multi-focus label wraps onto a second line
  * instead of clipping mid-string with "…", because the label is the
  * information the row exists to carry. Color encodes exactly one
- * property, supplied by the caller as the row's tone: action accent for
- * a normal row, amber for a weakest-group row.
+ * property, supplied by the caller as the row's tone: ink for a normal
+ * row, amber for a weakest-group row. Bars are data, not actions — the
+ * action accent never fills them (Deslop Tell 3 + §6.05: coverage bars
+ * in ink; residuals pass retired the old 'action' bar fill — the tone
+ * name remains in the type for caller compatibility and renders ink).
  */
 
 export interface RankedBarRow {
@@ -46,7 +49,7 @@ export function RankedBarList({ rows }: { rows: RankedBarRow[] }) {
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200/70">
             <div
-              className={`h-full rounded-full ${row.tone === 'warning' ? 'bg-amber-500' : row.tone === 'ink' ? 'bg-ink' : 'bg-action'}`}
+              className={`h-full rounded-full ${row.tone === 'warning' ? 'bg-amber-500' : 'bg-ink'}`}
               style={{ width: `${row.accuracy}%` }}
             />
           </div>
