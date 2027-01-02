@@ -72,7 +72,7 @@ export default function PricingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50">
+    <div className="min-h-screen bg-background-secondary">
       <header className="max-w-6xl mx-auto flex items-center justify-between px-6 py-5">
         <Link href="/" className="flex items-center gap-2" aria-label="Ugent home">
           <UgentLogo className="w-8 h-8" />
@@ -94,12 +94,15 @@ export default function PricingPage() {
       <main className="max-w-6xl mx-auto px-6 pb-20">
         <div className="text-center max-w-2xl mx-auto pt-8 pb-12">
           <h1 className="font-display text-4xl font-semibold text-ink mb-3">Pricing</h1>
-          <p className="text-neutral-600">
-            Every plan includes the full question bank and text-mode Clea.
+          <p className="text-text-muted">
             Paid plans add live avatar minutes with Clea — counted only while
             she is live with you, never for text chat or quizzes.
           </p>
         </div>
+
+        <p className="mb-8 border-y border-hairline py-3 text-center text-sm text-text-muted">
+          Every plan includes the full question bank and text-mode Clea.
+        </p>
 
         {error && (
           <div className="max-w-2xl mx-auto mb-8 rounded-lg border border-danger/30 bg-danger-tint px-4 py-3 text-sm text-danger">
@@ -107,50 +110,63 @@ export default function PricingPage() {
           </div>
         )}
 
-        <div className="grid gap-6 md:grid-cols-3 items-stretch">
-          {PLAN_ORDER.map((planId) => {
+        <div className="grid items-stretch gap-10 md:grid-cols-3 md:gap-0">
+          {PLAN_ORDER.map((planId, index) => {
             const plan = PLANS[planId];
             const isCurrent = status?.planId === planId;
             const recommended = planId === 'pro';
+            // Difference-only feature lines (SS6.17): shared inclusions live
+            // in the line above the tiers; a paid tier names what it adds.
+            const features = plan.features.filter(
+              (feature) =>
+                planId === 'free' ||
+                (feature !== 'Text-mode Clea tutoring' &&
+                  !feature.includes('live avatar minutes')),
+            );
+            const minutesLine =
+              planId === 'free'
+                ? `${plan.trialAvatarMinutes} live avatar minutes · one-time`
+                : `${plan.avatarMinutesPerPeriod.toLocaleString('en-US')} live avatar minutes / month`;
             return (
               <div
                 key={planId}
-                className={`card flex flex-col ${recommended ? 'shadow-raised ring-2 ring-action' : ''}`}
+                className={`flex flex-col px-1 py-2 md:px-7 ${
+                  index > 0 ? 'md:border-l md:border-hairline' : 'md:pl-0'
+                } ${recommended ? 'rounded-panel bg-sunken md:-my-3 md:py-5' : ''}`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <h2 className="text-lg font-semibold text-neutral-900">{plan.name}</h2>
+                  <h2 className="text-lg font-semibold text-ink">{plan.name}</h2>
                   <span className="flex items-center gap-2">
                     {recommended && <Chip tone="accent">Recommended</Chip>}
                     {isCurrent && <Chip>Current plan</Chip>}
                   </span>
                 </div>
-                <p className="text-sm text-neutral-500 mb-4">{plan.blurb}</p>
-                <p className="mb-4">
-                  <span className="font-display text-stat font-semibold leading-none text-ink tabular-nums">
+                <p className="text-sm text-text-muted mb-4">{plan.blurb}</p>
+                <p className="mb-1">
+                  <span className="font-display text-[40px] font-semibold leading-none text-ink tabular-nums">
                     ${plan.priceMonthlyUsd}
                   </span>
-                  <span className="text-neutral-500"> / month</span>
+                  <span className="text-text-muted"> / month</span>
                 </p>
-                <ul className="space-y-2 mb-6 flex-1">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex gap-2 text-sm text-neutral-700">
-                      <CheckIcon className="w-5 h-5 text-action shrink-0" />
+                <p className="mb-5 text-body font-semibold tabular-nums text-ink">{minutesLine}</p>
+                <ul className="mb-6 flex-1">
+                  {features.map((feature) => (
+                    <li key={feature} className="flex gap-2 border-b border-hairline py-2 text-sm text-ink">
+                      <CheckIcon className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} />
                       {feature}
                     </li>
                   ))}
                 </ul>
-                {isCurrent ? (
-                  <Button variant="secondary" disabled className="w-full">
-                    Current plan
-                  </Button>
-                ) : (
+                {!isCurrent && (
                   <Button
                     variant={recommended ? 'primary' : 'secondary'}
                     loading={busy === planId}
                     onClick={() => choose(planId)}
                     className="w-full"
                   >
-                    {planId === 'free' ? 'Start free' : `Choose ${plan.name}`}
+                    {planId === 'free'
+                      ? 'Start free'
+                      : `Start ${plan.name} · $${plan.priceMonthlyUsd}/mo`}
                   </Button>
                 )}
               </div>

@@ -5,21 +5,13 @@ import type { User } from '@supabase/supabase-js';
 import DashboardLayout from '@/components/DashboardLayout';
 import Avatar from '@/components/Avatar';
 import BillingTab from '@/components/BillingTab';
-import { Chip, RowsSkeleton, Tabs, Toggle, Button } from '@/components/ui';
+import { RowsSkeleton, Tabs, Toggle, Button } from '@/components/ui';
 import { createClient } from '@/lib/supabase/client';
-import {
-  UserIcon,
-  BellIcon,
-  ShieldCheckIcon,
-  Cog6ToothIcon,
-  CreditCardIcon
-} from '@heroicons/react/24/outline';
-
 const TABS = [
-  { id: 'account', label: 'Account', icon: UserIcon },
-  { id: 'billing', label: 'Billing', icon: CreditCardIcon },
-  { id: 'notifications', label: 'Notifications', icon: BellIcon },
-  { id: 'security', label: 'Security', icon: ShieldCheckIcon },
+  { id: 'account', label: 'Account' },
+  { id: 'billing', label: 'Billing' },
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'security', label: 'Security' },
 ];
 
 /**
@@ -75,61 +67,88 @@ export default function SettingsPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-5xl mx-auto space-y-8">
-        {/* Header */}
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <Cog6ToothIcon className="w-8 h-8 text-neutral-400" />
-            <h1 className="text-3xl font-bold text-neutral-900">Settings</h1>
-          </div>
-          <p className="text-neutral-600">Manage your account preferences and settings</p>
+      <div className="mx-auto max-w-[960px]">
+        <h1 className="font-display text-3xl font-semibold text-ink">Settings</h1>
+
+        {/* Phone keeps top tabs; desktop gets the section rail (SS6.10). */}
+        <div className="mt-6 lg:hidden">
+          <Tabs tabs={TABS} value={activeTab} onChange={setActiveTab} ariaLabel="Settings sections" />
         </div>
 
-        {/* Tabs */}
-        <Tabs tabs={TABS} value={activeTab} onChange={setActiveTab} ariaLabel="Settings sections" />
+        <div className="mt-2 grid gap-10 lg:mt-8 lg:grid-cols-[180px_minmax(0,1fr)]">
+          <nav aria-label="Settings sections" className="hidden lg:block">
+            <ul className="space-y-1">
+              {TABS.map((tab) => (
+                <li key={tab.id}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    aria-current={activeTab === tab.id ? 'page' : undefined}
+                    className={`w-full border-l-2 py-2 pl-3 text-left text-sm transition-colors ${
+                      activeTab === tab.id
+                        ? 'border-action font-semibold text-ink'
+                        : 'border-transparent text-text-muted hover:text-ink'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-        {/* Content */}
-        <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
           {activeTab === 'account' && (
             <>
               {identityState === 'loading' ? (
                 <RowsSkeleton rows={3} />
               ) : identityState === 'failed' || !user ? (
-                <div className="card">
-                  <h2 className="text-xl font-semibold text-neutral-900 mb-2">Account Information</h2>
-                  <p className="text-sm text-neutral-600">
+                <div>
+                  <h2 className="text-xl font-semibold text-ink mb-2">Account</h2>
+                  <p className="text-sm text-text-muted">
                     We could not load your account details. Please refresh the page.
                   </p>
                 </div>
               ) : (
-                <div className="card">
-                  <h2 className="text-xl font-semibold text-neutral-900 mb-4">Account Information</h2>
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-4 pb-4 border-b border-neutral-100">
-                      <Avatar
-                        size="lg"
-                        user={{
-                          id: user.id,
-                          firstName: displayNameFor(user),
-                          profilePictureUrl: user.user_metadata?.avatar_url ?? null,
-                        }}
-                      />
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium text-neutral-900">{displayNameFor(user)}</p>
-                        <Chip>Student</Chip>
-                      </div>
-                    </div>
+                <div>
+                  <div className="flex items-center gap-4 border-b border-hairline pb-5">
+                    <Avatar
+                      size="lg"
+                      user={{
+                        id: user.id,
+                        firstName: displayNameFor(user),
+                        profilePictureUrl: user.user_metadata?.avatar_url ?? null,
+                      }}
+                    />
                     <div>
-                      <p className="text-sm font-medium text-neutral-700 mb-1">Email</p>
-                      <p className="text-body text-ink">{user.email}</p>
-                      <p className="text-xs text-neutral-500 mt-1">Managed by your sign-in</p>
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-neutral-700 mb-1">Name</p>
-                      <p className="text-body text-ink">{displayNameFor(user)}</p>
-                      <p className="text-xs text-neutral-500 mt-1">Contact support to update your name</p>
+                      <p className="text-body font-semibold text-ink">{displayNameFor(user)}</p>
+                      <p className="text-caption text-text-muted">Student account</p>
                     </div>
                   </div>
+                  <dl>
+                    <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-4 border-b border-hairline py-4">
+                      <dt className="text-sm font-medium text-text-muted">Email</dt>
+                      <dd>
+                        <p className="text-body text-ink">{user.email}</p>
+                        <p className="mt-0.5 text-xs text-text-muted">Managed by your sign-in</p>
+                      </dd>
+                    </div>
+                    <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-4 border-b border-hairline py-4">
+                      <dt className="text-sm font-medium text-text-muted">Name</dt>
+                      <dd>
+                        <p className="text-body text-ink">{displayNameFor(user)}</p>
+                        <p className="mt-0.5 text-xs text-text-muted">Contact support to update your name</p>
+                      </dd>
+                    </div>
+                    <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-4 border-b border-hairline py-4">
+                      <dt className="text-sm font-medium text-text-muted">Sign-in method</dt>
+                      <dd>
+                        <p className="text-body text-ink">
+                          {(user.app_metadata?.provider as string) === 'google' ? 'Google' : 'Email and password'}
+                        </p>
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
               )}
             </>
@@ -138,51 +157,46 @@ export default function SettingsPage() {
           {activeTab === 'billing' && <BillingTab />}
 
           {activeTab === 'notifications' && (
-            <div className="card">
-              <h2 className="text-xl font-semibold text-neutral-900 mb-4">Notification Preferences</h2>
-              <div>
-                <div className="border-b border-neutral-100 py-3">
-                  <Toggle
-                    label="Email Notifications"
-                    description="Receive updates about your progress"
-                    checked={emailNotifications}
-                    onChange={setEmailNotifications}
-                  />
-                </div>
-                <div className="border-b border-neutral-100 py-3">
-                  <Toggle
-                    label="Study Reminders"
-                    description="Get reminded to study daily"
-                    checked={studyReminders}
-                    onChange={setStudyReminders}
-                  />
-                </div>
-                <div className="py-3">
-                  <Toggle
-                    label="AI Insights"
-                    description="Recommendations from your attempt history"
-                    checked={aiInsights}
-                    onChange={setAiInsights}
-                  />
-                </div>
+            <div>
+              <div className="border-b border-hairline py-3">
+                <Toggle
+                  label="Weekly progress email"
+                  description="Your accuracy and study volume for the week, by email"
+                  checked={emailNotifications}
+                  onChange={setEmailNotifications}
+                />
+              </div>
+              <div className="border-b border-hairline py-3">
+                <Toggle
+                  label="Daily study reminder"
+                  description="One reminder on a day you have not studied yet"
+                  checked={studyReminders}
+                  onChange={setStudyReminders}
+                />
+              </div>
+              <div className="py-3">
+                <Toggle
+                  label="Clea insights"
+                  description="Recommendations from your attempt history"
+                  checked={aiInsights}
+                  onChange={setAiInsights}
+                />
               </div>
             </div>
           )}
 
           {activeTab === 'security' && (
-            <div className="card">
-              <h2 className="text-xl font-semibold text-neutral-900 mb-4">Security Settings</h2>
-              <div className="space-y-4">
-                <div>
-                  <h3 className="font-medium text-neutral-900 mb-2">Password</h3>
-                  <p className="text-sm text-neutral-600 mb-4">
-                    Use Supabase authentication to manage your password securely.
-                  </p>
-                  <Button variant="ghost">Change Password</Button>
-                </div>
+            <div className="grid grid-cols-[140px_minmax(0,1fr)] gap-4 border-b border-hairline py-4">
+              <p className="text-sm font-medium text-text-muted">Password</p>
+              <div>
+                <p className="text-sm text-text-muted">
+                  Managed securely through your sign-in provider.
+                </p>
+                <Button variant="ghost" className="mt-3">Change Password</Button>
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
     </DashboardLayout>
