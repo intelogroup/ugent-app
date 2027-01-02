@@ -25,6 +25,7 @@ import {
 } from '@heroicons/react/24/outline';
 import UgentLogo from './UgentLogo';
 import Avatar from './Avatar';
+import { useCleaAgent } from '@/lib/clea-agent-context';
 
 const primaryLinks = [
   { name: 'Overview', href: '/dashboard', icon: HomeIcon },
@@ -53,6 +54,12 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
   const pathname = usePathname();
   const router = useRouter();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  // Clea rail presence (Deslop Ruling 7): her portrait, name, and state
+  // live in the rail; this entry is the Live door now that the floating
+  // round launcher is retired. Claiming the avatar surface opens the
+  // conversation with her tile docked inside it.
+  const { voiceSurface, setVoiceSurface } = useCleaAgent();
+  const cleaLive = voiceSurface === 'avatar';
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
@@ -177,6 +184,30 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
       </nav>
 
       <div className="pt-4">
+        <button
+          type="button"
+          onClick={() => setVoiceSurface(cleaLive ? null : 'avatar')}
+          aria-pressed={cleaLive}
+          aria-label={cleaLive ? 'End Clea Live' : 'Start Clea Live'}
+          className={`mb-3 flex h-14 w-full items-center gap-3 rounded-xl border px-3 text-left transition ${
+            cleaLive
+              ? 'border-action/50 bg-action-tint shadow-[0_1px_2px_rgba(28,28,28,0.03)]'
+              : 'border-[#E7E5E1] bg-white shadow-[0_1px_2px_rgba(28,28,28,0.03)] hover:bg-[#FCFBFA]'
+          } ${collapsed ? 'justify-center px-0' : ''}`}
+        >
+          <img src="/clea2-avatar-photo.png" alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+          {!collapsed && (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold leading-4 text-[#101F3C]">Clea</span>
+              <span className="block truncate text-[12px] font-medium leading-4 text-[#68707D]">
+                {cleaLive ? 'Live now · tap to end' : 'Study tutor · tap for Live'}
+              </span>
+            </span>
+          )}
+          {!collapsed && (
+            <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${cleaLive ? 'bg-action' : 'bg-[#C2C6CD]'}`} />
+          )}
+        </button>
         <div className="relative">
           <button
             type="button"
