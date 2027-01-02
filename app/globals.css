@@ -269,6 +269,7 @@
   --radius-lg:  12px;
   --radius-xl:  16px;
   --radius-2xl: 16px;   /* L1 work-surface panels (was 20 — the inflated silhouette goes) */
+  --radius-panel: 16px; /* L1 panels — backs the rounded-panel utility (auth cards, pricing tier, leaderboard slot, graph shell) */
   --radius-float: 20px; /* L2 floating objects only: menus, dialogs, the live tile */
   --radius-pill:9999px;
 }
