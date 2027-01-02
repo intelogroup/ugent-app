@@ -12,7 +12,7 @@ import {
   FlagIcon,
   PauseIcon,
   PlayIcon,
-} from '@heroicons/react/24/solid';
+} from '@heroicons/react/24/outline';
 import { useWatch, buildQuizSnapshot } from '@/lib/watch-context';
 import {
   createQuizProgress,
@@ -21,7 +21,7 @@ import {
   countIncorrect,
   countAnswered,
 } from '@/lib/quiz-lifecycle';
-import { Button, Chip, Figure, QuizSkeleton } from '@/components/ui';
+import { Button, Figure, MarginMark, QuizSkeleton } from '@/components/ui';
 import { AnswerRow } from '@/components/quiz/AnswerRow';
 import { splitStemAsk } from '@/lib/quiz-presentation';
 
@@ -296,7 +296,7 @@ export function QuizContent() {
                   mode === 'timed' && remainingSeconds < 0 ? 'font-semibold text-danger' : 'text-text-muted'
                 }`}
               >
-                <ClockIcon className="h-4 w-4" aria-hidden="true" />
+                <ClockIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 {timerText}
                 <span className="text-caption">{timerLabel}</span>
               </span>
@@ -308,40 +308,47 @@ export function QuizContent() {
               >
                 {isPaused ? (
                   <>
-                    <PlayIcon className="h-4 w-4" aria-hidden="true" />
+                    <PlayIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     Resume
                   </>
                 ) : (
                   <>
-                    <PauseIcon className="h-4 w-4" aria-hidden="true" />
+                    <PauseIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     Pause
                   </>
                 )}
               </Button>
             </div>
           </div>
-          <div className="mt-3 h-1 overflow-hidden rounded-full bg-neutral-200">
+          <div className="relative mt-3 h-1 overflow-hidden rounded-full bg-neutral-200">
             <div
-              className="h-full rounded-full bg-action transition-all duration-300"
+              className="h-full rounded-full bg-ink transition-all duration-300"
               style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute top-0 h-full w-2.5 rounded-full bg-action transition-all duration-300"
+              style={{ left: `calc(${((currentIndex + 1) / questions.length) * 100}% - 10px)` }}
             />
           </div>
         </div>
 
         {currentQuestion && (
-          <div className="card">
-            <div className="mb-5 flex items-start justify-between gap-3">
-              <Chip>{currentQuestion.difficulty?.toUpperCase() || 'MEDIUM'}</Chip>
+          <div>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <p className="text-micro font-semibold uppercase text-text-muted">
+                {currentQuestion.difficulty || 'Medium'}
+              </p>
               <button
                 type="button"
                 onClick={toggleFlag}
                 aria-pressed={isFlagged}
                 aria-label={isFlagged ? 'Unflag question' : 'Flag question'}
                 className={`pressable grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors ${
-                  isFlagged ? 'bg-action-tint text-action' : 'text-text-muted hover:bg-neutral-100'
+                  isFlagged ? 'bg-action-tint text-action' : 'text-text-muted hover:bg-sunken'
                 }`}
               >
-                <FlagIcon className="h-5 w-5" aria-hidden="true" />
+                <FlagIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
 
@@ -394,23 +401,21 @@ export function QuizContent() {
                 Submit Answer
               </Button>
             ) : (
-              <div className="mt-6 space-y-4">
-                <div className={`rounded-xl p-5 ${wasCorrect ? 'bg-emerald-50' : 'bg-danger-tint'}`}>
-                  <div className="mb-2 flex items-center gap-2">
+              <div className="mt-8 space-y-4">
+                <div>
+                  <div className="flex items-center gap-2.5">
                     {wasCorrect ? (
-                      <>
-                        <CheckCircleIcon className="h-6 w-6 text-emerald-500" aria-hidden="true" />
-                        <h3 className="font-semibold text-ink">Correct!</h3>
-                      </>
+                      <CheckCircleIcon className="h-6 w-6 text-emerald-500" strokeWidth={1.75} aria-hidden="true" />
                     ) : (
-                      <>
-                        <XCircleIcon className="h-6 w-6 text-danger" aria-hidden="true" />
-                        <h3 className="font-semibold text-ink">Incorrect</h3>
-                      </>
+                      <XCircleIcon className="h-6 w-6 text-danger" strokeWidth={1.75} aria-hidden="true" />
                     )}
+                    <h3 className="font-display text-display-sm font-medium text-ink">
+                      {wasCorrect ? 'Correct' : 'Incorrect'}
+                    </h3>
+                    <MarginMark />
                   </div>
                   {currentQuestion.explanation && (
-                    <p className="text-reading text-ink">{currentQuestion.explanation}</p>
+                    <p className="mt-3 text-reading text-ink">{currentQuestion.explanation}</p>
                   )}
                 </div>
 
@@ -420,16 +425,16 @@ export function QuizContent() {
                     onClick={handlePrevious}
                     disabled={currentIndex === 0}
                   >
-                    <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+                    <ArrowLeftIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     Previous
                   </Button>
                   <Button className="flex-1" onClick={handleNext} loading={isSaving}>
                     {isLastQuestion ? 'Complete Quiz' : 'Next Question'}
-                    <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                    <ArrowRightIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </Button>
                 </div>
                 {attemptError && (
-                  <p className="rounded-xl bg-danger-tint p-3 text-ui text-danger">{attemptError}</p>
+                  <p className="rounded-lg bg-danger-tint p-3 text-ui text-danger">{attemptError}</p>
                 )}
               </div>
             )}
@@ -438,9 +443,9 @@ export function QuizContent() {
 
         {isPaused && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <div className="card w-full max-w-md">
+            <div className="card w-full max-w-md shadow-float" style={{ borderRadius: 'var(--radius-float)' }}>
               <div className="text-center">
-                <PauseIcon className="mx-auto mb-4 h-16 w-16 text-action" aria-hidden="true" />
+                <PauseIcon className="mx-auto mb-4 h-6 w-6 text-ink" strokeWidth={1.75} aria-hidden="true" />
                 <h2 className="mb-2">Quiz Paused</h2>
                 <p className="mb-6 text-body text-text-muted">Progress in this session is kept until you leave.</p>
                 <div className="flex gap-3">
@@ -448,7 +453,7 @@ export function QuizContent() {
                     Exit Quiz
                   </Button>
                   <Button className="flex-1" onClick={() => setIsPaused(false)}>
-                    <PlayIcon className="h-4 w-4" aria-hidden="true" />
+                    <PlayIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     Resume
                   </Button>
                 </div>

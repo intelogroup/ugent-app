@@ -1,15 +1,24 @@
 import type { Metadata } from "next";
-import { Fredoka, Inter } from "next/font/google";
+import { Newsreader, Inter } from "next/font/google";
 import "./globals.css";
 import { ConditionalProviders } from "@/components/ConditionalProviders";
 import ConsentBanner from "@/components/ConsentBanner";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-/* Fredoka is the identity/display face ONLY (Ruling 1): page titles, stat
-   numerals, plan names, the wordmark. Body and reading text stay Inter.
-   Exposed as --font-fredoka; app/globals.css maps it to --font-display. */
-const fredoka = Fredoka({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-fredoka" });
+/* Display voice (Deslop Ruling 2 — Clinical Editorial): Newsreader, the
+   serif the landing already shipped, is now the product-wide display face —
+   identity, headings, and the wordmark. Loaded once here (variable, with
+   italics for annotation contexts); app/globals.css maps it to
+   --font-display. Fredoka is retired entirely: the rounded face no longer
+   appears in headings, data, or the wordmark. Data numerals are tabular
+   Inter, never a display face. */
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Ugent — A Clear Route Through USMLE Step 1",
@@ -23,7 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.className} ${inter.variable} ${fredoka.variable}`}>
+      <body className={`${inter.className} ${inter.variable} ${newsreader.variable}`}>
         <ConditionalProviders>
           {children}
         </ConditionalProviders>

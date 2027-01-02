@@ -74,9 +74,9 @@ export function Figure({
           <div
             role="img"
             aria-label={`Figure unavailable: ${alt}`}
-            className="flex h-full w-full flex-col items-center justify-center gap-2 bg-neutral-100 px-6 text-center"
+            className="flex h-full w-full flex-col items-center justify-center gap-2 bg-sunken px-6 text-center"
           >
-            <PhotoIcon className="h-8 w-8 text-text-faint" aria-hidden="true" />
+            <PhotoIcon className="h-6 w-6 text-text-faint" strokeWidth={1.75} aria-hidden="true" />
             <p className="text-ui font-semibold text-ink">Figure unavailable</p>
             <p className="max-w-[38ch] text-caption text-text-muted">
               This question references a chart or image that didn&apos;t load. The stem text is
@@ -88,7 +88,7 @@ export function Figure({
                 onClick={onRetry}
                 className="btn-ghost inline-flex !min-h-9 items-center gap-1.5 px-3 text-[13px]"
               >
-                <ArrowPathIcon className="h-4 w-4" aria-hidden="true" />
+                <ArrowPathIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 Retry
               </button>
             )}

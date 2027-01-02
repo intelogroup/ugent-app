@@ -6,6 +6,7 @@
  * ~/workspace/ugent-readiness/UI-ELEMENTS.md.
  */
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
+export { MarginMark } from './MarginMark';
 export { Figure, type FigureProps } from './Figure';
 export { StatBlock, type StatBlockProps } from './StatBlock';
 export { Sparkline, type SparklineProps } from './Sparkline';

@@ -2,7 +2,8 @@
  * Sparkline — UI revamp Dashboard/Analytics PR (study §5).
  *
  * A word-sized trend for the StatBlock sparkline slot: the caller's data
- * as one action-accent polyline with the last point dotted. The domain
+ * as one INK polyline with the latest point dotted in the accent (Deslop
+ * Tell 3/§6.05 — the line is data, the accent marks "now"). The domain
  * is fixed at 0–100 because the values are percents — a sparkline that
  * rescales to its own min/max would lie about the size of a change
  * (Tufte: bars and lines start at zero). Fewer than two points draw no
@@ -36,7 +37,7 @@ export function Sparkline({ points, width = 96, height = 28, className = '' }: S
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
-      className={`shrink-0 text-action ${className}`}
+      className={`shrink-0 text-ink ${className}`}
     >
       {coords.length > 1 && (
         <polyline
@@ -48,7 +49,7 @@ export function Sparkline({ points, width = 96, height = 28, className = '' }: S
           points={coords.map(([x, y]) => `${x},${y}`).join(' ')}
         />
       )}
-      <circle cx={lastX} cy={lastY} r={2.5} fill="currentColor" />
+      <circle cx={lastX} cy={lastY} r={2.5} fill="var(--color-action)" />
     </svg>
   );
 }

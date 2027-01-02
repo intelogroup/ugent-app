@@ -25,11 +25,11 @@ function Bar({ className = '' }: { className?: string }) {
   return <div className={`rounded bg-neutral-200/80 ${className}`} />;
 }
 
-/** One stat card: numeral block + label line, in a real .stat-card. */
+/** One stat in the data band: numeral block + label line, on canvas. */
 export function StatSkeleton() {
   return (
     <Shell label="Loading statistics">
-      <div className="stat-card flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <Bar className="h-9 w-24" />
         <Bar className="h-3 w-32" />
       </div>
@@ -72,17 +72,21 @@ export function ChartSkeleton() {
   );
 }
 
-/** The quiz question shape: stem lines + four answer rows. */
+/** The quiz question shape (Deslop specimen): stem lines on canvas + four
+ * answer rows — no card shell, matching the rebuilt page it precedes. */
 export function QuizSkeleton() {
   return (
     <Shell label="Loading question">
-      <div className="card space-y-3">
-        <Bar className="h-4 w-full" />
-        <Bar className="h-4 w-11/12" />
-        <Bar className="h-4 w-3/5" />
-        <div className="space-y-2 pt-3">
+      <div>
+        <Bar className="mb-5 h-3 w-44" />
+        <div className="space-y-3">
+          <Bar className="h-4 w-full" />
+          <Bar className="h-4 w-11/12" />
+          <Bar className="h-4 w-3/5" />
+        </div>
+        <div className="mt-6 space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Bar key={i} className="h-12 w-full !rounded-xl" />
+            <Bar key={i} className="h-14 w-full !rounded-lg" />
           ))}
         </div>
       </div>
