@@ -32,12 +32,12 @@ export default function AddStudyBuddyForm({ onAdded }: AddStudyBuddyFormProps) {
   };
 
   return (
-    <div className="card">
+    <div className="border-t border-hairline pt-5">
       {!isOpen ? (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="flex items-center gap-2 text-sm font-medium text-primary-600 hover:text-primary-700"
+          className="flex items-center gap-2 text-sm font-medium text-action-deep hover:text-action-strong"
         >
           <PlusIcon className="w-4 h-4" />
           Add study buddy (local)

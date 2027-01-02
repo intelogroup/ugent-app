@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Button, Chip, RowsSkeleton, StatBlock, StatSkeleton } from '@/components/ui';
+import { Button, RowsSkeleton, StatSkeleton } from '@/components/ui';
 
 interface BillingStatus {
   planId: 'free' | 'pro' | 'premium';
@@ -66,9 +66,9 @@ export default function BillingTab() {
 
   if (failed) {
     return (
-      <div className="card">
-        <h2 className="text-xl font-semibold text-neutral-900 mb-2">Billing</h2>
-        <p className="text-sm text-neutral-600">
+      <div>
+        <h2 className="text-xl font-semibold text-ink mb-2">Billing</h2>
+        <p className="text-sm text-text-muted">
           We could not load your billing details. Please refresh the page.
         </p>
       </div>
@@ -86,9 +86,13 @@ export default function BillingTab() {
   }
 
   const isPaid = status.planId !== 'free';
-  const monthlyPct =
+  const monthlyRemainingPct =
     status.monthlyCapMinutes > 0
-      ? Math.min(100, (status.monthlyUsedMinutes / status.monthlyCapMinutes) * 100)
+      ? Math.min(100, (status.monthlyRemainingMinutes / status.monthlyCapMinutes) * 100)
+      : 0;
+  const trialRemainingPct =
+    status.trialGrantedMinutes > 0
+      ? Math.min(100, (status.trialRemainingMinutes / status.trialGrantedMinutes) * 100)
       : 0;
   const periodEnd = new Date(status.periodEnd).toLocaleDateString(undefined, {
     year: 'numeric',
@@ -96,27 +100,40 @@ export default function BillingTab() {
     day: 'numeric',
   });
 
-  return (
-    <div className="space-y-6">
-      <StatBlock
-        label={
-          status.planPriceMonthlyUsd > 0
-            ? `Current plan — $${status.planPriceMonthlyUsd} / month`
-            : 'Current plan — no charge'
-        }
-        value={status.planName}
-        delta={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <Chip tone="accent">{STATUS_LABEL[status.status] ?? status.status}</Chip>
-            {isPaid && <span className="text-text-muted">Current period ends {periodEnd}.</span>}
-          </span>
-        }
-      />
+  // SS6.11 ledger: plan line, minutes as a data band, actions as rows.
+  // "Free" appears once in this viewport (the plan line); the status
+  // word is plain text beside it, never a second chip saying the same.
+  const statusLine = isPaid
+    ? `${STATUS_LABEL[status.status] ?? status.status} · current period ends ${periodEnd}`
+    : status.status === 'none'
+      ? `${status.trialGrantedMinutes} trial minutes · ${status.trialUsedMinutes} used · never renews`
+      : (STATUS_LABEL[status.status] ?? status.status);
+  const remainingPct = isPaid ? monthlyRemainingPct : trialRemainingPct;
 
-      <div className="card">
-        <h2 className="text-xl font-semibold text-neutral-900 mb-4">Live avatar minutes</h2>
+  return (
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-hairline pb-5">
+        <div>
+          <p className="text-micro font-semibold uppercase text-text-muted">Current plan</p>
+          <p className="mt-1 font-display text-stat font-semibold leading-none text-ink">
+            {status.planName}
+            {status.planPriceMonthlyUsd > 0 && (
+              <span className="ml-2 align-middle font-sans text-body font-normal tabular-nums text-text-muted">
+                ${status.planPriceMonthlyUsd} / month
+              </span>
+            )}
+          </p>
+          <p className="mt-2 text-caption text-text-muted">{statusLine}</p>
+        </div>
+        <Link href="/pricing" className="btn-primary inline-block">
+          {isPaid ? 'Change plan' : 'Upgrade'}
+        </Link>
+      </div>
+
+      <div className="border-b border-hairline py-5">
+        <p className="text-micro font-semibold uppercase text-text-muted">Live avatar minutes</p>
         {isPaid ? (
-          <div className="space-y-3">
+          <div className="mt-2 space-y-3">
             <p className="text-stat leading-none text-ink tabular-nums">
               {status.monthlyRemainingMinutes.toLocaleString('en-US')}
               <span className="ml-2 align-middle font-sans text-caption font-normal text-text-muted">
@@ -124,19 +141,14 @@ export default function BillingTab() {
                 {status.monthlyUsedMinutes.toLocaleString('en-US')} used
               </span>
             </p>
-            <div className="w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-action rounded-full"
-                style={{ width: `${monthlyPct}%` }}
-              />
-            </div>
-            <p className="text-xs text-neutral-500">
+            <MinutesTrack remainingPct={remainingPct} />
+            <p className="text-xs text-text-muted">
               Minutes are counted while Clea is live with you. Text-mode Clea
               and the quiz are never metered.
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="mt-2 space-y-3">
             <p className="text-stat leading-none text-ink tabular-nums">
               {status.trialRemainingMinutes.toLocaleString('en-US')}
               <span className="ml-2 align-middle font-sans text-caption font-normal text-text-muted">
@@ -144,7 +156,8 @@ export default function BillingTab() {
                 remaining — {status.trialUsedMinutes.toLocaleString('en-US')} used
               </span>
             </p>
-            <p className="text-xs text-neutral-500">
+            <MinutesTrack remainingPct={remainingPct} />
+            <p className="text-xs text-text-muted">
               The trial is granted once per account and does not renew.
               Upgrade for a monthly pool of live avatar minutes.
             </p>
@@ -152,26 +165,35 @@ export default function BillingTab() {
         )}
       </div>
 
-      <div className="card">
-        <h2 className="text-xl font-semibold text-neutral-900 mb-4">Manage</h2>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/pricing" className="btn-primary inline-block">
-            {isPaid ? 'Change plan' : 'Upgrade'}
-          </Link>
-          {status.hasBillingAccount && (
-            <Button variant="secondary" onClick={openPortal} loading={portalBusy}>
-              Manage subscription / cancel
-            </Button>
-          )}
+      {status.hasBillingAccount && (
+        <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+          <div>
+            <p className="text-body font-medium text-ink">Billing portal</p>
+            <p className="mt-0.5 text-xs text-text-muted">
+              Plan changes and cancellation happen in the secure billing
+              portal. Cancellation takes effect at the end of the paid period.
+            </p>
+          </div>
+          <Button variant="secondary" onClick={openPortal} loading={portalBusy}>
+            Open billing portal
+          </Button>
         </div>
-        {portalError && <p className="text-sm text-red-600 mt-3">{portalError}</p>}
-        {status.hasBillingAccount && (
-          <p className="text-xs text-neutral-500 mt-3">
-            Plan changes and cancellation happen in the secure billing
-            portal. Cancellation takes effect at the end of the paid period.
-          </p>
-        )}
-      </div>
+      )}
+      {portalError && <p className="text-sm text-error">{portalError}</p>}
+    </div>
+  );
+}
+
+/** Ink track of what remains, with the accent marking the remaining point (SS6.11). */
+function MinutesTrack({ remainingPct }: { remainingPct: number }) {
+  return (
+    <div className="relative h-1.5 w-full rounded-full bg-sunken" role="presentation">
+      <div className="h-full rounded-full bg-ink" style={{ width: `${remainingPct}%` }} />
+      <span
+        aria-hidden="true"
+        className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-action ring-2 ring-white"
+        style={{ left: `${remainingPct}%` }}
+      />
     </div>
   );
 }

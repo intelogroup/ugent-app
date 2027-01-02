@@ -5,7 +5,7 @@ export interface AvatarUser {
   profilePictureUrl?: string | null;
 }
 
-const AVATAR_COLORS = ['#111111', '#DC2626', '#6B6B6B', '#444444', '#059669', '#C2321F', '#222222', '#B45309'];
+const AVATAR_COLORS = ['#101F3C', '#1B2C4F', '#46536E', '#0A1730'];
 
 export function getAvatarDisplayName(user: AvatarUser | null | undefined): string {
   if (!user) return 'You';
