@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 const ERROR_MESSAGES: Record<string, string> = {
   verification_failed: 'That verification link is invalid or expired.',
   auth_failed: 'Sign-in failed. Please try again.',
-  email_unverified: 'Please confirm your email before signing in — check your inbox.',
+  email_unverified: 'Please confirm your email before signing in. Check your inbox.',
 }
 
 export default function LoginPage() {

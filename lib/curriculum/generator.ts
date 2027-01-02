@@ -75,7 +75,7 @@ function makeBlocksForSystemDay(
     makeBlock(
       'READING',
       `First Aid: ${system}`,
-      `Read ${faRef} — ${topicName}`,
+      `Read ${faRef}: ${topicName}`,
       faRef,
     ),
     makeBlock(
@@ -88,7 +88,7 @@ function makeBlocksForSystemDay(
     makeBlock(
       'PHARMACOLOGY',
       `Pharmacology: ${system}`,
-      `Review ${pharmRef} — ${topicName}`,
+      `Review ${pharmRef}: ${topicName}`,
       undefined,
       pharmRef,
     ),
@@ -145,7 +145,7 @@ function makeReviewDayBlocks(system: string): StudyBlock[] {
     makeBlock(
       'REVIEW',
       `Review: ${system}`,
-      `Rapid review of ${system} — focus on weak areas`,
+      `Rapid review of ${system}: focus on weak areas`,
       `${faRef}: spot-check`,
     ),
     makeBlock(

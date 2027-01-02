@@ -9,4 +9,4 @@
  * no "coming soon" (the pre-build placeholder this replaced).
  */
 export const CLEA_GREETING =
-  "Hi, I'm Clea — I can quiz you from the bank, grade against the bank's key, and show a question's figure.";
+  "Hi, I'm Clea. I can quiz you from the bank, grade against the bank's key, and show a question's figure.";

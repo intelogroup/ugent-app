@@ -320,15 +320,15 @@ export function QuizContent() {
               </Button>
             </div>
           </div>
+          {/* Video-rules audit V9 (Rule 42, the product's own blue
+              contract at globals.css:39): the progress head wore the
+              action blue on a non-pressable element and read as a
+              draggable thumb. It is gone; the ink fill's edge marks
+              position. */}
           <div className="relative mt-3 h-1 overflow-hidden rounded-full bg-neutral-200">
             <div
               className="h-full rounded-full bg-ink transition-all duration-300"
               style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
-            />
-            <div
-              aria-hidden="true"
-              className="absolute top-0 h-full w-2.5 rounded-full bg-action transition-all duration-300"
-              style={{ left: `calc(${((currentIndex + 1) / questions.length) * 100}% - 10px)` }}
             />
           </div>
         </div>

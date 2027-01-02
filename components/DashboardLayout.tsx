@@ -106,7 +106,26 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                       {item.name}
                     </Link>
                   )) : (
-                    <p className="px-3 py-5 text-center text-sm text-neutral-500">No pages found</p>
+                    <div>
+                      <p className="px-3 py-5 text-center text-sm text-neutral-500">No pages found</p>
+                      {/* Video-rules audit V11 (Rule 40): a no-results
+                          state must suggest and exit, not dead-end. The
+                          two likeliest destinations ride along. */}
+                      <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-neutral-400">Try instead</p>
+                      {[
+                        { name: 'Create Test', href: '/create-test' },
+                        { name: 'Dashboard', href: '/dashboard' },
+                      ].map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => { setSearchOpen(false); setSearchQuery(''); }}
+                          className="flex items-center rounded-lg px-3 py-2.5 text-sm text-neutral-700 hover:bg-cyan-50 hover:text-[#11224E]"
+                        >
+                          {item.name}
+                        </Link>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>

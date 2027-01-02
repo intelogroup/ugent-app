@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Privacy Policy — Ugent',
+  title: 'Privacy Policy · Ugent',
 }
 
 export default function PrivacyPage() {
@@ -17,21 +17,21 @@ export default function PrivacyPage() {
           <h2>1. What we collect</h2>
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              <strong>Account data</strong> — your email address and password (stored
+              <strong>Account data</strong>: your email address and password (stored
               securely by our authentication provider).
             </li>
             <li>
-              <strong>Study data</strong> — quiz attempts, scores, answers, and completed
+              <strong>Study data</strong>: quiz attempts, scores, answers, and completed
               curriculum blocks, tied to your account so your progress and analytics
               persist.
             </li>
             <li>
-              <strong>Chat data</strong> — messages you send to Clea, our AI study
+              <strong>Chat data</strong>: messages you send to Clea, our AI study
               assistant, including voice recordings, which are transcribed to text to
               generate answers.
             </li>
             <li>
-              <strong>Local data</strong> — flashcard mastery, leaderboard identity, and
+              <strong>Local data</strong>: flashcard mastery, leaderboard identity, and
               UI preferences are stored on your device via localStorage. Completed
               curriculum blocks are synced to your account.
             </li>
@@ -54,19 +54,19 @@ export default function PrivacyPage() {
           <h2>3. Third parties</h2>
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              <strong>Supabase</strong> — authentication, database, and hosting of account
+              <strong>Supabase</strong>: authentication, database, and hosting of account
               and study data.
             </li>
             <li>
-              <strong>OpenAI</strong> — transcription of voice input and, in some cases,
+              <strong>OpenAI</strong>: transcription of voice input and, in some cases,
               chat answer generation.
             </li>
             <li>
-              <strong>ElevenLabs</strong> — text-to-speech generation for Clea&apos;s spoken
+              <strong>ElevenLabs</strong>: text-to-speech generation for Clea&apos;s spoken
               replies.
             </li>
             <li>
-              <strong>Vercel</strong> — application hosting and delivery.
+              <strong>Vercel</strong>: application hosting and delivery.
             </li>
           </ul>
           <p className="mt-2">

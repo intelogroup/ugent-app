@@ -102,6 +102,7 @@ describe('/clea page', () => {
     const img = await screen.findByRole('img', { name: '12-lead ECG' });
     expect(img).toHaveAttribute('src', 'https://example.invalid/ecg.png');
     // …and the transcript carries the numbered reference in its place.
-    expect(screen.getByText(/Figure 1 · 12-lead ECG — shown in the figure column/)).toBeInTheDocument();
+    // (Comma separator per the video-rules fix, audit V2 / Rule 31.)
+    expect(screen.getByText(/Figure 1 · 12-lead ECG, shown in the figure column/)).toBeInTheDocument();
   });
 });

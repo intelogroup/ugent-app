@@ -429,7 +429,7 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
                 title={
                   grounded
                     ? 'Based on First Aid, Pathoma, or the question bank'
-                    : 'Those sources returned nothing — this is the model’s own knowledge'
+                    : 'Those sources returned nothing. This is the model’s own knowledge'
                 }
                 className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide ${
                   grounded
@@ -578,7 +578,7 @@ export default function CleaChat({ variant = 'floating' }: { variant?: 'floating
             </div>
           ) : (
             <p className="mt-3 max-w-[42ch] text-caption leading-relaxed text-text-muted">
-              When Clea shows a figure from a question — a rash photo, a scan, an EKG — it appears
+              When Clea shows a figure from a question (a rash photo, a scan, an EKG), it appears
               here, beside the conversation.
             </p>
           )}

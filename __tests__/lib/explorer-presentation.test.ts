@@ -34,7 +34,9 @@ describe('graphScopeText', () => {
       systemCount: 24,
       focusedSystemLabel: 'Cardiovascular',
     });
-    expect(text).toBe('312 of 2071 nodes shown — Cardiovascular and its neighborhood');
+    // Colon separator per the video-rules fix (audit V2, Rule 31: no em
+    // dashes in product copy).
+    expect(text).toBe('312 of 2071 nodes shown: Cardiovascular and its neighborhood');
   });
 });
 

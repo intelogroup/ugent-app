@@ -266,7 +266,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
     }
     const header = `Diagnosis: ${card.diseaseName}`;
     if (mode === 'clues-first') {
-      const traps = (card.discriminatorDetails ?? []).slice(0, 2).map((d) => `${d.distractor}${d.ruleOutFact ? ` — ${d.ruleOutFact}` : ''}`).join('\n');
+      const traps = (card.discriminatorDetails ?? []).slice(0, 2).map((d) => `${d.distractor}${d.ruleOutFact ? `: ${d.ruleOutFact}` : ''}`).join('\n');
       return traps ? `${header}\n\nDiscriminators & Traps:\n${traps}` : header;
     }
     const clues = card.clues.slice(0, 2).map((c) => `• ${c}`).join('\n');
@@ -707,7 +707,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                               {(card.discriminatorDetails ?? []).slice(0, 2).map((d, idx) => (
                                 <li key={idx} className="text-[11px] text-rose-800 bg-rose-50 px-2 py-1 rounded border border-rose-100/50">
                                   <span className="font-semibold">{d.distractor}</span>
-                                  {d.ruleOutFact ? <span className="text-rose-700"> — {d.ruleOutFact}</span> : null}
+                                  {d.ruleOutFact ? <span className="text-rose-700">: {d.ruleOutFact}</span> : null}
                                 </li>
                               ))}
                             </ul>

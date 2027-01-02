@@ -130,8 +130,13 @@ export default function CreateTest() {
         isSelected ? 'bg-action-tint' : 'hover:bg-sunken'
       }`}
     >
+      {/* Checkbox square, not a radio circle (Video-rules audit V1,
+          Rule 32 signify): multi-select must look multi-select. The
+          theme's --radius-md is 10px, which renders a 20px box fully
+          round; rounded-sm (6px) is the true square the audit specs.
+          Fill stays the filled accent check of deslop §6.03. */}
       <span
-        className={`grid h-5 w-5 flex-shrink-0 place-items-center rounded-md border ${
+        className={`grid h-5 w-5 flex-shrink-0 place-items-center rounded-sm border ${
           isSelected ? 'border-action bg-action' : 'border-neutral-300 bg-background-primary'
         }`}
       >

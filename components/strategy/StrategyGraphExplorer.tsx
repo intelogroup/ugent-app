@@ -718,18 +718,19 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
       <div className="grid flex-1 xl:min-h-0 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="relative min-h-[560px] bg-background-secondary xl:min-h-0">
           <div ref={containerRef} className="absolute inset-0" aria-label="Interactive medical knowledge graph" />
-          {/* Zoom/reset as one vertical tool cluster on the canvas (SS6.06), each with a tooltip. */}
+          {/* Zoom/reset as one vertical tool cluster on the canvas (SS6.06), each with a tooltip.
+              Video-rules audit V4 (Rule 33): 44px hit areas, glyph size unchanged. */}
           <div className="absolute right-4 top-4 z-20 flex flex-col overflow-hidden rounded-lg border border-hairline bg-background-primary shadow-card">
-            <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => rendererRef.current?.getCamera().animatedZoom()} className="grid h-9 w-9 place-items-center text-text-muted transition-colors hover:bg-sunken hover:text-ink">
+            <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => rendererRef.current?.getCamera().animatedZoom()} className="grid h-11 w-11 place-items-center text-text-muted transition-colors hover:bg-sunken hover:text-ink">
               <PlusIcon className="h-4 w-4" strokeWidth={1.75} />
             </button>
-            <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => rendererRef.current?.getCamera().animatedUnzoom()} className="grid h-9 w-9 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
+            <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => rendererRef.current?.getCamera().animatedUnzoom()} className="grid h-11 w-11 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
               <MinusIcon className="h-4 w-4" strokeWidth={1.75} />
             </button>
-            <button type="button" title="Fit graph" aria-label="Fit graph" onClick={() => rendererRef.current?.getCamera().animatedReset()} className="grid h-9 w-9 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
+            <button type="button" title="Fit graph" aria-label="Fit graph" onClick={() => rendererRef.current?.getCamera().animatedReset()} className="grid h-11 w-11 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
               <ArrowsPointingOutIcon className="h-4 w-4" strokeWidth={1.75} />
             </button>
-            <button type="button" title="Reset view" aria-label="Reset view" onClick={resetScene} className="grid h-9 w-9 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
+            <button type="button" title="Reset view" aria-label="Reset view" onClick={resetScene} className="grid h-11 w-11 place-items-center border-t border-hairline text-text-muted transition-colors hover:bg-sunken hover:text-ink">
               <ArrowPathIcon className="h-4 w-4" strokeWidth={1.75} />
             </button>
           </div>
