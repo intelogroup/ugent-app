@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import styles from '@/app/landing.module.css';
 
@@ -32,13 +31,12 @@ export default function SocialProof() {
 
   if (count === null || count < MIN_VISIBLE_USERS) return null;
 
+  // Video-rules audit V12 (Rule 41): the count is real data, but the
+  // avatar stack beside it showed Clea's own photo twice plus a stock
+  // student under the words "students preparing": faces presented as
+  // the thing they aren't. The stack is gone; the count stands alone.
   return (
     <div className={styles.heroSocialProof} aria-label={`${count} students preparing`}>
-      <div className={styles.userStack} aria-hidden="true">
-        <Image src="/clea2-avatar-photo.png" alt="" width={40} height={40} />
-        <Image src="/clea-avatar-photo.png" alt="" width={40} height={40} />
-        <Image src="/images/landing/hero-med-student.webp" alt="" width={40} height={40} />
-      </div>
       <div>
         <strong>{formatCount(count)}</strong>
         <span>students preparing</span>

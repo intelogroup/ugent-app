@@ -38,7 +38,7 @@ export function CleaFigureReference({ index, caption }: { index: number; caption
   return (
     <p className="mt-2 text-caption font-medium text-text-muted">
       Figure {index + 1}
-      {caption ? ` · ${caption}` : ''} — shown in the figure column
+      {caption ? ` · ${caption}` : ''}, shown in the figure column
     </p>
   );
 }

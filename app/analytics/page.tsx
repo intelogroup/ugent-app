@@ -105,12 +105,16 @@ export default function Analytics() {
                                 cx={props.cx}
                                 cy={props.cy}
                                 r={isLast ? 4.5 : 3}
-                                fill={isLast ? '#0080FB' : '#101F3C'}
+                                fill="#101F3C"
                                 stroke={isLast ? '#fff' : 'none'}
                                 strokeWidth={isLast ? 2 : 0}
                               />
                             );
-                          }} activeDot={{ r: 5, fill: '#0080FB', stroke: '#fff', strokeWidth: 2 }}>
+                            /* Video-rules audit V9 (Rule 42): the endpoint
+                               and hover dots wore the action blue on a
+                               non-pressable chart; both are ink now, the
+                               endpoint still set apart by size and ring. */
+                          }} activeDot={{ r: 5, fill: '#101F3C', stroke: '#fff', strokeWidth: 2 }}>
                           {/* Direct label: the last value sits on the line
                               itself (study §6) — no legend to look up. */}
                           <LabelList

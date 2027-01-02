@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Sparkles, ArrowRight, Lock } from 'lucide-react'
+import { ArrowRightIcon, LockClosedIcon, SparklesIcon } from '@heroicons/react/24/outline'
 import { createClient } from '@/lib/supabase/client'
 import { validateNewPassword } from '@/lib/auth/password'
 
@@ -49,7 +49,7 @@ export default function ResetPasswordPage() {
           <Link href="/" className="inline-flex items-center gap-3 mb-4">
             <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 p-[1px] shadow-lg shadow-cyan-500/20">
               <div className="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
-                <Sparkles className="w-6 h-6 text-cyan-400" />
+                <SparklesIcon className="h-6 w-6 text-cyan-400" strokeWidth={1.75} />
               </div>
             </div>
             <span className="text-2xl font-bold tracking-tight text-white">Ugent</span>
@@ -77,7 +77,7 @@ export default function ResetPasswordPage() {
                     {field === 'password' ? 'New password' : 'Confirm new password'}
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <LockClosedIcon className="h-4 w-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
                     <input
                       id={field}
                       type="password"
@@ -101,7 +101,7 @@ export default function ResetPasswordPage() {
                 className="w-full py-3 px-4 rounded-xl font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-indigo-300 hover:brightness-110 shadow-lg shadow-cyan-500/20 transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
               >
                 {loading ? 'Saving...' : 'Update password'}
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRightIcon className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </form>
           )}

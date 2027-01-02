@@ -48,7 +48,9 @@ export default function ConsentBanner() {
         .
       </p>
       <div className="flex justify-end mt-3">
-        <button type="button" onClick={accept} className="btn-primary">
+        {/* Video-rules audit V3 (Rule 30): consent is not the page's
+            primary action, so it no longer wears the filled accent. */}
+        <button type="button" onClick={accept} className="btn-secondary">
           Got it
         </button>
       </div>

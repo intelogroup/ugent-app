@@ -21,7 +21,7 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "Ugent — A Clear Route Through USMLE Step 1",
+  title: "Ugent · A Clear Route Through USMLE Step 1",
   description: "A focused 19-week USMLE Step 1 curriculum with clear study blocks, practice progress, and Clea, your AI study companion.",
 };
 

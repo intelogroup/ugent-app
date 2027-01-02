@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'Terms of Service — Ugent',
+  title: 'Terms of Service · Ugent',
 }
 
 export default function TermsPage() {

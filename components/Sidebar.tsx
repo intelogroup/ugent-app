@@ -130,7 +130,7 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition ${collapsed ? 'justify-center px-0' : ''} ${
+                className={`flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition ${collapsed ? 'justify-center px-0' : ''} ${
                   active
                     ? 'border border-[#E7E5E1] bg-white text-[#11224E] shadow-[0_1px_2px_rgba(28,28,28,0.04)]'
                     : 'text-[#5F5F5F] hover:bg-white/80 hover:text-[#1B2C5C]'
@@ -153,7 +153,7 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${collapsed ? 'justify-center px-0' : ''} ${
+                  className={`flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${collapsed ? 'justify-center px-0' : ''} ${
                     active
                       ? 'border border-[#E7E5E1] bg-white text-[#11224E] shadow-[0_1px_2px_rgba(28,28,28,0.04)]'
                       : 'text-[#5F5F5F] hover:bg-white/80 hover:text-[#1B2C5C]'
@@ -171,7 +171,7 @@ export default function Sidebar({ collapsed, mobileOpen, onCollapsedChange, onMo
           <Link
             href="/settings"
             aria-current={isActive('/settings') ? 'page' : undefined}
-            className={`flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${collapsed ? 'justify-center px-0' : ''} ${
+            className={`flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${collapsed ? 'justify-center px-0' : ''} ${
               isActive('/settings')
                 ? 'border border-[#E7E5E1] bg-white text-[#11224E] shadow-[0_1px_2px_rgba(28,28,28,0.04)]'
                 : 'text-[#5F5F5F] hover:bg-white/80 hover:text-[#1B2C5C]'

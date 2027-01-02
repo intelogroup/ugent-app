@@ -47,7 +47,7 @@ export default function LeaderboardPage() {
               <h2 className="font-display text-xl font-semibold text-ink">Only you so far</h2>
               <p className="mt-1 max-w-lg text-body text-text-muted">
                 Rankings start with your study group. Add a study buddy below and your
-                scores line up side by side — until then, this board is your own record.
+                scores line up side by side. Until then, this board is your own record.
               </p>
               <dl className="mt-5">
                 <div className="flex items-baseline justify-between border-b border-hairline py-3">

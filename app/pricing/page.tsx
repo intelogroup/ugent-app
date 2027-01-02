@@ -58,7 +58,7 @@ export default function PricingPage() {
       if (!res.ok || !data.url) {
         setError(
           data.error === 'plan_not_configured' || data.error === 'stripe_not_configured'
-            ? 'Checkout is not switched on yet — please check back shortly.'
+            ? 'Checkout is not switched on yet. Please check back shortly.'
             : 'Something went wrong starting checkout. Please try again.',
         );
         setBusy(null);
@@ -95,7 +95,7 @@ export default function PricingPage() {
         <div className="text-center max-w-2xl mx-auto pt-8 pb-12">
           <h1 className="font-display text-4xl font-semibold text-ink mb-3">Pricing</h1>
           <p className="text-text-muted">
-            Paid plans add live avatar minutes with Clea — counted only while
+            Paid plans add live avatar minutes with Clea, counted only while
             she is live with you, never for text chat or quizzes.
           </p>
         </div>
@@ -115,14 +115,11 @@ export default function PricingPage() {
             const plan = PLANS[planId];
             const isCurrent = status?.planId === planId;
             const recommended = planId === 'pro';
-            // Difference-only feature lines (SS6.17): shared inclusions live
-            // in the line above the tiers; a paid tier names what it adds.
-            const features = plan.features.filter(
-              (feature) =>
-                planId === 'free' ||
-                (feature !== 'Text-mode Clea tutoring' &&
-                  !feature.includes('live avatar minutes')),
-            );
+            // Video-rules audit V6 (Rule 36): every tier carries the
+            // same feature anatomy, drawn from the plan data. The old
+            // difference-only filter left the paid cards with a single
+            // line while Free listed three.
+            const features = plan.features;
             const minutesLine =
               planId === 'free'
                 ? `${plan.trialAvatarMinutes} live avatar minutes · one-time`
@@ -169,6 +166,14 @@ export default function PricingPage() {
                       : `Start ${plan.name} · $${plan.priceMonthlyUsd}/mo`}
                   </Button>
                 )}
+                {/* Video-rules audit V6/V8 (Rules 36/37): the safety net
+                    sits inside the paid cards, at the moment of
+                    hesitation, not only in the footer small print. */}
+                {planId !== 'free' && (
+                  <p className="mt-3 text-center text-xs text-text-muted">
+                    Cancel anytime from Settings → Billing · no overage charges
+                  </p>
+                )}
               </div>
             );
           })}
@@ -178,7 +183,7 @@ export default function PricingPage() {
           Paid plans renew monthly and can be cancelled anytime from
           Settings → Billing; access runs to the end of the paid period.
           When your avatar minutes run out, text-mode Clea and the quiz keep
-          working — there are no overage charges.
+          working. There are no overage charges.
         </p>
       </main>
     </div>

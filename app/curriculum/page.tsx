@@ -201,7 +201,7 @@ export default function CurriculumPage() {
               The plan below ran {data.startDate} to {data.examDate}, so it stays here as your
               record, not a live schedule. Your finished work still counts:{' '}
               {doneBlocks} of {totalBlocks} blocks completed. A new plan starts from a new
-              exam date — until one is set, keep your momentum in Create Test.
+              exam date. Until one is set, keep your momentum in Create Test.
             </p>
             <Link href="/create-test" className="btn-primary mt-4">Keep practicing</Link>
           </section>
@@ -213,7 +213,7 @@ export default function CurriculumPage() {
             <h2 className="mt-1 font-display text-xl font-semibold text-ink">Your plan is ready</h2>
             <p className="mt-2 max-w-2xl text-body text-text-muted">
               Week 1 opens with {firstWeek.phaseLabel}
-              {firstDay ? <> — {firstDay.subject} · {firstDay.system}</> : null}. Check off a
+              {firstDay ? <>: {firstDay.subject} · {firstDay.system}</> : null}. Check off a
               block and your progress starts counting here.
             </p>
             <button

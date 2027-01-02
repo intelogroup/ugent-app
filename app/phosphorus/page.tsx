@@ -215,7 +215,7 @@ export default function PhosphorusPage() {
         <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <div>
             <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-cyan-300">Ugent · Study Visual</div>
-            <div className="text-[22px] font-bold tracking-tight text-white -mt-0.5">Phosphorus — the tetrahedron</div>
+            <div className="text-[22px] font-bold tracking-tight text-white -mt-0.5">Phosphorus: the tetrahedron</div>
             <p className="text-[13px] text-slate-400">One shape, every role · PO₄³⁻ in the body</p>
           </div>
           <a href="/dashboard" className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white text-slate-900 px-4 py-2 text-sm font-semibold hover:bg-slate-100 transition">
@@ -315,8 +315,8 @@ export default function PhosphorusPage() {
             <div className="mt-6 rounded-2xl bg-white border border-slate-200 p-5">
               {mode === "po4" && (
                 <>
-                  <h3 className="text-[13px] font-bold tracking-widest uppercase text-cyan-700">The unit — PO₄³⁻</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Central P (orange) + 4 O (3 blue = O²⁻, 1 red = OH in HPO₄²⁻). Wireframe shows the tetrahedron. Drag to see the 109.5° geometry — that angle is why it tiles so well into bone and DNA.</p>
+                  <h3 className="text-[13px] font-bold tracking-widest uppercase text-cyan-700">The unit: PO₄³⁻</h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Central P (orange) + 4 O (3 blue = O²⁻, 1 red = OH in HPO₄²⁻). Wireframe shows the tetrahedron. Drag to see the 109.5° geometry. That angle is why it tiles so well into bone and DNA.</p>
                   <ul className="mt-3 space-y-1.5 text-[13px] text-slate-700 list-disc pl-5">
                     <li>Titratable acid in urine = HPO₄²⁻ → H₂PO₄⁻</li>
                     <li>2,3-BPG in RBCs binds Hb via same charge</li>
@@ -325,14 +325,14 @@ export default function PhosphorusPage() {
               )}
               {mode === "atp" && (
                 <>
-                  <h3 className="text-[13px] font-bold tracking-widest uppercase text-amber-600">ATP — three in a chain</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Adenine (pink) — ribose (purple) — <span className="font-semibold">PPP</span> chain. Hydrolyzing one P–O bond drops ~7.3 kcal/mol. The chain is just three tetrahedra sharing corners.</p>
+                  <h3 className="text-[13px] font-bold tracking-widest uppercase text-amber-600">ATP: three in a chain</h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Adenine (pink), ribose (purple), <span className="font-semibold">PPP</span> chain. Hydrolyzing one P–O bond drops ~7.3 kcal/mol. The chain is just three tetrahedra sharing corners.</p>
                   <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[12px] text-amber-800">Exam: ATP → ADP + Pi is exergonic because the polyphosphate chain is electrostatically strained.</div>
                 </>
               )}
               {mode === "apitite" && (
                 <>
-                  <h3 className="text-[13px] font-bold tracking-widest uppercase text-teal-700">Bone — Ca₁₀(PO₄)₆(OH)₂</h3>
+                  <h3 className="text-[13px] font-bold tracking-widest uppercase text-teal-700">Bone: Ca₁₀(PO₄)₆(OH)₂</h3>
                   <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Tetrahedra (dim) + Ca²⁺ (cyan spheres). Hydroxyapatite lattice. Vitamin D builds it; PTH/FGF23 dissolve it via phosphate wasting.</p>
                   <ul className="mt-3 space-y-1.5 text-[13px] text-slate-700 list-disc pl-5">
                     <li>XLH / TIO → excess FGF23 → wasting → rickets</li>
@@ -342,7 +342,7 @@ export default function PhosphorusPage() {
               )}
               {mode === "membrane" && (
                 <>
-                  <h3 className="text-[13px] font-bold tracking-widest uppercase text-violet-700">Membrane — phospholipid</h3>
+                  <h3 className="text-[13px] font-bold tracking-widest uppercase text-violet-700">Membrane: phospholipid</h3>
                   <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Two PO₄ heads + glycerol (yellow) + fatty-acid tails. The tetrahedron is the hydrophilic anchor; tails hide inside. That amphipathic split <em>is</em> the bilayer.</p>
                 </>
               )}

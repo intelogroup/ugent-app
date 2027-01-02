@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Newsreader } from 'next/font/google'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRightIcon } from '@heroicons/react/24/outline'
 import UgentLogo from '@/components/UgentLogo'
 import SocialProof from '@/components/SocialProof'
 import HeaderActions from '@/components/landing/HeaderActions'
@@ -43,10 +43,13 @@ export default function Home() {
             </span>
           </h1>
           <p className={styles.heroLead}>
-            A focused 19-week plan from the question bank, with Clea explaining every miss.
+            A focused 19-week plan, with Clea explaining every miss.
           </p>
           <div className={styles.heroActions}>
-            <Link href="/auth/signup" className={styles.darkCta}>Start studying free <ArrowRight size={17} /></Link>
+            {/* Video-rules audit V3 (Rule 30): the hero CTA is the page's
+                one primary action, so it wears the action blue; the ink
+                pill survives as the secondary treatment lower down. */}
+            <Link href="/auth/signup" className="btn-primary inline-flex items-center justify-center gap-2">Start studying free <ArrowRightIcon className="h-[17px] w-[17px]" strokeWidth={1.75} /></Link>
           </div>
           <div className={styles.heroSocialProof}>
             <SocialProof />
@@ -116,15 +119,15 @@ export default function Home() {
               aria-label="Clea, Ugent's AI tutor, in motion"
             />
           </div>
-          <p className={styles.cleaCaption}>Clea in motion — the same avatar that tutors you live.</p>
+          <p className={styles.cleaCaption}>Clea in motion: the same avatar that tutors you live.</p>
         </div>
         <div className={styles.cleaCopy}>
           <h2>Talk through the concept until it clicks.</h2>
           <p>
-            Ask her about the refeeding question above — why insulin pulls phosphate
-            into cells, and why E is the answer — out loud, in her voice, until it holds.
+            Ask her about the refeeding question above: why insulin pulls phosphate
+            into cells, and why E is the answer. Out loud, in her voice, until it holds.
           </p>
-          <Link href="/auth/signup" className={styles.darkCta}>Try Clea <ArrowRight size={17} /></Link>
+          <Link href="/auth/signup" className={styles.darkCta}>Try Clea <ArrowRightIcon className="h-[17px] w-[17px]" strokeWidth={1.75} /></Link>
         </div>
       </section>
 
@@ -133,9 +136,9 @@ export default function Home() {
           <MarginMark />
         </div>
         <h2>Give every study hour a purpose.</h2>
-        <p>Start free and your first 50-minute block is already planned — beginning with the questions you are most likely to miss.</p>
+        <p>Start free and your first 50-minute block is already planned, beginning with the questions you are most likely to miss.</p>
         <div>
-          <Link href="/auth/signup" className={styles.lightCta}>Start studying free <ArrowRight size={18} /></Link>
+          <Link href="/auth/signup" className={styles.lightCta}>Start studying free <ArrowRightIcon className="h-[18px] w-[18px]" strokeWidth={1.75} /></Link>
         </div>
       </section>
 

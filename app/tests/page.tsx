@@ -128,7 +128,7 @@ export default function Tests() {
                 <p className="mt-2 text-stat leading-none tabular-nums text-ink">{totalIncorrect.toLocaleString()}</p>
                 <p className="mt-3 text-sm leading-6 text-text-muted">
                   Across {list.length} completed tests. Each row shows its own
-                  incorrect count — that is the review queue, test by test.
+                  incorrect count. That is the review queue, test by test.
                 </p>
               </div>
             </aside>

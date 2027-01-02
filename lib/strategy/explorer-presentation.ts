@@ -284,7 +284,7 @@ export function graphScopeText(input: {
 }): string {
   const { renderedCount, totalCount, systemCount, focusedSystemLabel } = input;
   if (focusedSystemLabel) {
-    return `${renderedCount} of ${totalCount} nodes shown — ${focusedSystemLabel} and its neighborhood`;
+    return `${renderedCount} of ${totalCount} nodes shown: ${focusedSystemLabel} and its neighborhood`;
   }
-  return `Systems overview — ${systemCount} systems shown; the full graph holds ${totalCount} nodes. Open a system to explore its topics, or browse the list view.`;
+  return `Systems overview: ${systemCount} systems shown; the full graph holds ${totalCount} nodes. Open a system to explore its topics, or browse the list view.`;
 }

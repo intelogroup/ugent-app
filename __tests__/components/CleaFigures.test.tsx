@@ -33,13 +33,15 @@ describe('CleaFigures', () => {
 });
 
 describe('CleaFigureReference', () => {
+  // Separator updated under the video-rules fix (audit V2, Rule 31):
+  // product copy carries no em dashes; the reference reads with a comma.
   it('marks the figure in the transcript with its number and caption', () => {
     render(<CleaFigureReference index={0} caption="Chest film" />);
-    expect(screen.getByText(/Figure 1 · Chest film — shown in the figure column/)).toBeInTheDocument();
+    expect(screen.getByText(/Figure 1 · Chest film, shown in the figure column/)).toBeInTheDocument();
   });
 
   it('omits the caption segment when there is no caption', () => {
     render(<CleaFigureReference index={4} />);
-    expect(screen.getByText(/Figure 5 — shown in the figure column/)).toBeInTheDocument();
+    expect(screen.getByText(/Figure 5, shown in the figure column/)).toBeInTheDocument();
   });
 });

@@ -159,7 +159,7 @@ export default function FloatingAvatar() {
     allocationRef.current = null;
     setFaceState('down');
     trace('face-drop');
-    setFaceNotice('Live face disconnected — voice and text continue.');
+    setFaceNotice('Live face disconnected. Voice and text continue.');
     stopAvatarSession();
   };
 
@@ -174,8 +174,8 @@ export default function FloatingAvatar() {
       // card's verified ceiling); anything else = gateway unreachable.
       setFaceNotice(
         err instanceof Error && err.message === 'flashhead_at_capacity'
-          ? 'Clea’s live face is busy with other students right now — voice and text still work.'
-          : 'Live face is unavailable right now — voice and text still work.',
+          ? 'Clea’s live face is busy with other students right now. Voice and text still work.'
+          : 'Live face is unavailable right now. Voice and text still work.',
       );
       setFaceState('down');
       return false;
@@ -327,7 +327,7 @@ export default function FloatingAvatar() {
     if (!sessionId) {
       // No meter session, no face — never run the face unmetered.
       setSessionState('idle');
-      setFaceNotice('Live face is unavailable right now — voice and text still work.');
+      setFaceNotice('Live face is unavailable right now. Voice and text still work.');
       return;
     }
     avatarSessionIdRef.current = sessionId;

@@ -137,7 +137,7 @@ export default function BillingTab() {
             <p className="text-stat leading-none text-ink tabular-nums">
               {status.monthlyRemainingMinutes.toLocaleString('en-US')}
               <span className="ml-2 align-middle font-sans text-caption font-normal text-text-muted">
-                of {status.monthlyCapMinutes.toLocaleString('en-US')} minutes remaining —{' '}
+                of {status.monthlyCapMinutes.toLocaleString('en-US')} minutes remaining,{' '}
                 {status.monthlyUsedMinutes.toLocaleString('en-US')} used
               </span>
             </p>
@@ -153,7 +153,7 @@ export default function BillingTab() {
               {status.trialRemainingMinutes.toLocaleString('en-US')}
               <span className="ml-2 align-middle font-sans text-caption font-normal text-text-muted">
                 of {status.trialGrantedMinutes.toLocaleString('en-US')} one-time trial minutes
-                remaining — {status.trialUsedMinutes.toLocaleString('en-US')} used
+                remaining, {status.trialUsedMinutes.toLocaleString('en-US')} used
               </span>
             </p>
             <MinutesTrack remainingPct={remainingPct} />

@@ -47,7 +47,7 @@ export default function AddStudyBuddyForm({ onAdded }: AddStudyBuddyFormProps) {
           <div>
             <h3 className="text-sm font-semibold text-neutral-900">Add study buddy</h3>
             <p className="text-xs text-neutral-500 mt-1">
-              Stored on this device only — for comparing progress offline.
+              Stored on this device only, for comparing progress offline.
             </p>
           </div>
 

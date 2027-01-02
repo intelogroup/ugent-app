@@ -64,8 +64,8 @@ export default function HeroProduct() {
         </div>
         <p className="mt-4 border-t border-neutral-100 pt-3 text-ui text-text-muted">
           <span className="font-semibold text-emerald-700">E is correct.</span> Refeeding:
-          the dextrose load spikes insulin, and insulin drives phosphate into cells —
-          serum phosphate crashes.
+          the dextrose load spikes insulin, and insulin drives phosphate into cells.
+          Serum phosphate crashes.
         </p>
       </article>
 
@@ -89,7 +89,7 @@ export default function HeroProduct() {
         </p>
         <p className="text-ui leading-relaxed text-ink">
           Nothing here injures his tubules. The dextrose spikes insulin, and insulin
-          drives phosphate — with potassium and magnesium — into hepatic and muscle
+          drives phosphate, with potassium and magnesium, into hepatic and muscle
           cells. Serum phosphate crashes: classic refeeding syndrome. The new muscle
           weakness is the tell.
         </p>

@@ -172,4 +172,4 @@ export function computeUsageState(
 
 /** The exact message shown when an avatar session is refused at cap. */
 export const AVATAR_CAP_MESSAGE =
-  'You have used all of your live avatar minutes for now. Text-mode Clea and the quiz are still available — upgrade or wait for your minutes to renew to go live again.';
+  'You have used all of your live avatar minutes for now. Text-mode Clea and the quiz are still available. Upgrade or wait for your minutes to renew to go live again.';
