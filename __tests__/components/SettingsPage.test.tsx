@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 
 describe('/settings — Account tab', () => {
-  it('renders the session identity as read-only text with the role chip — no blank inputs', async () => {
+  it('renders the session identity as read-only text with the identity line — no blank inputs', async () => {
     mockGetUser.mockResolvedValue({
       data: { user: userWith({ user_metadata: { full_name: 'Ada Lovelace' } }) },
     });
@@ -61,7 +61,8 @@ describe('/settings — Account tab', () => {
 
     expect(await screen.findByText('ada@example.com')).toBeInTheDocument();
     expect(screen.getAllByText('Ada Lovelace').length).toBeGreaterThan(0);
-    expect(screen.getByText('Student')).toBeInTheDocument();
+    // Deslop P6 (SS6.10): the role chip became a plain identity line.
+    expect(screen.getByText('Student account')).toBeInTheDocument();
     expect(screen.getByText('Managed by your sign-in')).toBeInTheDocument();
     // The old defect: Email/Name as disabled inputs showing nothing.
     expect(container.querySelectorAll('input')).toHaveLength(0);
@@ -86,13 +87,14 @@ describe('/settings — Notifications tab', () => {
     render(<SettingsPage />);
     fireEvent.click(screen.getByRole('tab', { name: /notifications/i }));
 
-    const email = screen.getByRole('switch', { name: 'Email Notifications' });
+    // Deslop P6 (SS6.12): rows name the event and cadence.
+    const email = screen.getByRole('switch', { name: 'Weekly progress email' });
     expect(email).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('switch', { name: 'Study Reminders' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('switch', { name: 'AI Insights' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: 'Daily study reminder' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: 'Clea insights' })).toHaveAttribute('aria-checked', 'true');
 
     fireEvent.click(email);
-    expect(screen.getByRole('switch', { name: 'Email Notifications' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('switch', { name: 'Weekly progress email' })).toHaveAttribute('aria-checked', 'false');
   });
 });
 
@@ -110,10 +112,11 @@ describe('/settings — Billing tab', () => {
 });
 
 describe('/settings — Security tab', () => {
-  it('keeps the Supabase password affordance', async () => {
+  it('keeps the password affordance without vendor copy', async () => {
     render(<SettingsPage />);
     fireEvent.click(screen.getByRole('tab', { name: /security/i }));
-    expect(screen.getByText('Use Supabase authentication to manage your password securely.')).toBeInTheDocument();
+    // Deslop P6 (SS6.13): the vendor name is out of the copy.
+    expect(screen.getByText('Managed securely through your sign-in provider.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Change Password' })).toBeInTheDocument();
   });
 });

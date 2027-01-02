@@ -55,10 +55,10 @@ describe('/analytics', () => {
       attempt({ timestamp: 1 * 86_400_000, subject: 'Neurology', correct: 9, timeSpentSeconds: 900 }),
     ]);
     render(<AnalyticsPage />);
-    expect(await screen.findByText('20')).toBeInTheDocument();
-    expect(screen.getByText('55%')).toBeInTheDocument();
-    expect(screen.getByText('11 correct')).toBeInTheDocument();
-    expect(screen.getByText('across 2 tests')).toBeInTheDocument();
+    expect(await screen.findByText('55%')).toBeInTheDocument();
+    // Deslop P4 (SS6.05): the pure-inventory Questions stat is cut; the
+    // accuracy delta carries its n instead.
+    expect(screen.getByText(/11 correct of 20 · n=20/)).toBeInTheDocument();
     expect(screen.getByText('30')).toBeInTheDocument();
   });
 
@@ -90,7 +90,10 @@ describe('/analytics', () => {
       attempt({ timestamp: 1 * 86_400_000, correct: 9 }),
     ]);
     render(<AnalyticsPage />);
-    expect(await screen.findByText('-70 pts')).toBeInTheDocument();
+    // Deslop P4 (SS6.05): the delta pill became a caption sentence; the
+    // chronological direction (the reversal fix) still reads Down.
+    expect(await screen.findByText(/Down 70 pts across the period · n=20/)).toBeInTheDocument();
     expect(screen.queryByText('+70 pts')).not.toBeInTheDocument();
+    expect(screen.queryByText('-70 pts')).not.toBeInTheDocument();
   });
 });
