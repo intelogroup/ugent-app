@@ -658,7 +658,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                   </div>
                 </div>
 
-                <div className="p-5 flex-1 flex flex-col justify-between">
+                <div key={String(isRevealed)} className="reveal-fade p-5 flex-1 flex flex-col justify-between">
                   {!isRevealed ? (
                     cardMode === 'clues-first' ? (
                       <div className="space-y-3">
@@ -844,7 +844,7 @@ export default function FlashcardsTab({ geneticsPairs, questionBankClues }: Prop
                   </div>
                 </div>
 
-                <div className="p-5 space-y-4 flex-1 flex flex-col">
+                <div key={String(isRevealed)} className="reveal-fade p-5 space-y-4 flex-1 flex flex-col">
                   <div className="flex items-center justify-center gap-4 flex-wrap">
                     <div className="px-4 py-2 bg-blue-50 text-blue-800 rounded-lg font-bold border border-blue-100 text-sm">
                       {pair.a}

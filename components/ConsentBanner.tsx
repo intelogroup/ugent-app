@@ -33,7 +33,7 @@ export default function ConsentBanner() {
     <div
       role="region"
       aria-label="Privacy consent"
-      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:max-w-md z-50 card p-4 shadow-lg"
+      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:left-6 sm:bottom-6 sm:max-w-sm z-50 card p-4 shadow-lg"
     >
       <p className="text-sm text-neutral-600">
         Ugent uses authentication cookies and stores your study data to run the
