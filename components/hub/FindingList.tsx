@@ -7,21 +7,6 @@ import s from './hub.module.css';
 
 const PAGE = 60;
 
-// How few conditions share a finding: 3 strokes = very specific, 1 = widespread.
-const strokes = (df: number) => (df <= 2 ? 3 : df <= 6 ? 2 : 1);
-
-function Tally({ df }: { df: number }) {
-  const n = strokes(df);
-  return (
-    <svg className={s.tally} viewBox="0 0 20 14" role="img" aria-label={`In ${df} ${df === 1 ? 'condition' : 'conditions'}`}>
-      <title>{`In ${df} ${df === 1 ? 'condition' : 'conditions'}`}</title>
-      <g className={s.stroke} strokeWidth={1.8}>
-        {Array.from({ length: n }, (_, i) => <path key={i} d={`M${3 + i * 6} 12L${5 + i * 6} 2`} />)}
-      </g>
-    </svg>
-  );
-}
-
 function Mark({ state }: { state?: Pick['state'] }) {
   return (
     <svg className={s.mark} viewBox="0 0 18 18" aria-hidden="true">
@@ -67,11 +52,11 @@ export default function FindingList({ entries, picks, query, heading, onQuery, o
                 <button className={s.item} data-state={st ?? 'none'} onClick={() => onPick(e.id)} aria-label={`${e.label}, ${st ?? 'not picked'}. Click to cycle present, absent, cleared.`}>
                   <Mark state={st} />
                   <span className={s.itemLabel}>{e.label}</span>
-                  <Tally df={e.df} />
-                  {/* The count itself as readable text: the tally glyph alone
-                      left sighted users with bare "/" strokes — the number
-                      existed only in the SVG's aria-label. */}
-                  <span className={s.dfCount} aria-hidden="true">in {e.df}</span>
+                  {/* The count as readable text only (residuals 7b): the
+                      old tally glyph's strokes rendered as a stray "/"
+                      separator in front of the number. The text IS the
+                      count now — no glyph in front of it. */}
+                  <span className={s.dfCount}>in {e.df}</span>
                 </button>
               </li>
             );

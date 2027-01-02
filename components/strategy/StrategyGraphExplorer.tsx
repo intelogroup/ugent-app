@@ -37,20 +37,26 @@ type RelationFilter = KnowledgeGraphEdgeType | "ALL";
 type NodeFilter = Exclude<KnowledgeGraphNodeType, "SYSTEM"> | "ALL";
 
 const NODE_STYLES: Record<KnowledgeGraphNodeType, { color: string; label: string }> = {
-  SYSTEM: { color: "#11224E", label: "System" },
-  DISEASE: { color: "#11224E", label: "Disease" },
-  PRINCIPLE: { color: "#444444", label: "Principle" },
-  DRUG: { color: "#D97706", label: "Drug" },
-  PATHOGEN: { color: "#DC2626", label: "Pathogen" },
-  SYNDROME: { color: "#C2321F", label: "Syndrome" },
-  CONCEPT: { color: "#6B6B6B", label: "Concept" },
+  SYSTEM: { color: "#101F3C", label: "System" },
+  DISEASE: { color: "#2E4470", label: "Disease" },
+  PRINCIPLE: { color: "#5A6B8A", label: "Principle" },
+  DRUG: { color: "#71695A", label: "Drug" },
+  PATHOGEN: { color: "#46536E", label: "Pathogen" },
+  SYNDROME: { color: "#3A4A6B", label: "Syndrome" },
+  CONCEPT: { color: "#7C8698", label: "Concept" },
 };
 
+// Deslop residuals (item 4): the per-system palette is ONE restrained
+// family — ink/navy depths, slate mids, warm-neutral tints — cycled by
+// index. The old 24-stop rainbow (magenta/rose/lime/violet…) read as a
+// generic AI cluster against the rest of the product. Distinction now
+// comes from depth and size, not hue; the action accent is reserved for
+// the selected node (see nodeReducer).
 const SYSTEM_COLORS = [
-  "#11224E", "#11224E", "#444444", "#C026D3", "#C2321F", "#E11D48",
-  "#EA580C", "#D97706", "#65A30D", "#059669", "#222222", "#4F46E5",
-  "#9333EA", "#BE185D", "#B91C1C", "#C2410C", "#A16207", "#15803D",
-  "#0F766E", "#0369A1", "#1D4ED8", "#6D28D9", "#A21CAF", "#9F1239",
+  "#101F3C", "#1B2C4F", "#2E4470", "#3A4A6B", "#46536E", "#54627F",
+  "#687793", "#7C8698", "#98A0AE", "#A89F8D", "#B4AB99", "#8A8271",
+  "#24365E", "#33477A", "#55688F", "#6E7E9E", "#8794AB", "#9AA5B8",
+  "#C2C6CD", "#D9CFBB", "#5E6572", "#404C63", "#2B3A5C", "#77839B",
 ];
 
 const PRIMARY_CHILD_LIMIT = 16;
@@ -490,7 +496,10 @@ export default function StrategyGraphExplorer({ graphData, questionBankClues = [
           const neighbor = neighborIds.has(id);
           return {
             ...data,
-            color: active || neighbor ? data.color : "#DCE3EA",
+            // The selected node is the one place the action accent
+            // appears in the graph (residuals item 4); neighbors keep
+            // their family color, everything else recedes to a tint.
+            color: active ? "#0080FB" : neighbor ? data.color : "#DCE3EA",
             size: active ? data.size * 1.25 : data.size,
             highlighted: active,
             label: active || (!compactCanvas && (neighbor || data.kind === "SYSTEM")) ? data.label : "",

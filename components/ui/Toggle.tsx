@@ -3,9 +3,11 @@
 /**
  * Toggle — UI revamp foundations (study §10).
  *
- * iOS-measure switch (51×31 track, 27 knob). On = the DESATURATED action
- * blue: "on" is persistent product state, not an action, so it never gets
- * the full-saturation accent (Deslop Tell 3). Off = warm neutral. 200ms
+ * iOS-measure switch (51×31 track, 27 knob). On = ink: "on" is persistent
+ * product state, not an action, so it never gets the action accent at any
+ * saturation (Deslop Tell 3; residuals pass — the desaturated blue still
+ * read as spent blue across a settings page, so the on-state moved to the
+ * ink grammar the rest of the state system uses). Off = warm neutral. 200ms
  * ease-out travel, no bounce. Label and optional
  * description sit left, the switch right — settings rows everywhere use
  * this one component. role="switch" carries the state to assistive tech.
@@ -38,7 +40,7 @@ export function Toggle({ checked, onChange, label, description, disabled, classN
       <span
         aria-hidden="true"
         className={`relative h-[31px] w-[51px] flex-none rounded-full transition-colors duration-200 ease-out ${
-          checked ? 'bg-action-desat' : 'bg-neutral-300'
+          checked ? 'bg-ink' : 'bg-neutral-300'
         }`}
       >
         <span

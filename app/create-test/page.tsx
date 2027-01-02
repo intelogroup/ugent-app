@@ -3,7 +3,7 @@
 import DashboardLayout from '@/components/DashboardLayout';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckIcon, MinusIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { CheckIcon, ChevronDownIcon, MinusIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { Button, SegmentedControl } from '@/components/ui';
 
 interface Filters {
@@ -30,6 +30,10 @@ export default function CreateTest() {
   const [countPreset, setCountPreset] = useState<CountPreset>('40');
   const [questionCount, setQuestionCount] = useState(MODE_DEFAULT_COUNT.timed);
   const [query, setQuery] = useState('');
+  // Residuals 7c: the two filter groups collapse independently so the
+  // builder opens as two counted sections, not a ~35-row wall. Selection
+  // state is untouched — collapsing only hides rows.
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({ 'Organ system': true });
 
   useEffect(() => {
     fetch('/api/quiz-data?mode=filters')
@@ -150,30 +154,59 @@ export default function CreateTest() {
     selected: string[],
     onToggle: (name: string) => void,
     onClear: () => void
-  ) => (
-    <section>
-      <div className="mb-1 flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-semibold tracking-tight text-ink">{title}</h2>
-          <p className="mt-0.5 text-xs text-text-muted">{caption}</p>
+  ) => {
+    // Searching always expands: a collapsed group must never hide a match.
+    const isCollapsed = needle ? false : (collapsedGroups[title] ?? false);
+    const totalCount = counts
+      ? names.reduce((sum, name) => sum + (counts[name] ?? 0), 0)
+      : undefined;
+    return (
+      <section>
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setCollapsedGroups((prev) => ({ ...prev, [title]: !isCollapsed }))}
+            aria-expanded={!isCollapsed}
+            className="pressable flex min-w-0 items-center gap-2 text-left"
+          >
+            <span>
+              <h2 className="text-base font-semibold tracking-tight text-ink">{title}</h2>
+              <p className="mt-0.5 text-xs text-text-muted">
+                {caption} · <span className="tabular-nums">{names.length} options</span>
+                {typeof totalCount === 'number' && (
+                  <> · <span className="tabular-nums">{totalCount.toLocaleString()} questions</span></>
+                )}
+                {selected.length > 0 && (
+                  <> · <span className="font-semibold tabular-nums text-ink">{selected.length} selected</span></>
+                )}
+              </p>
+            </span>
+            <ChevronDownIcon
+              className={`h-4 w-4 shrink-0 text-text-muted transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          </button>
+          {selected.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={onClear}>Clear</Button>
+          )}
         </div>
-        {selected.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={onClear}>Clear</Button>
+        {!isCollapsed && (
+          <div className="divide-y divide-hairline border-y border-hairline">
+            {names.length === 0 ? (
+              <p className="px-2 py-4 text-sm text-text-muted">No matches for “{query}”.</p>
+            ) : (
+              names.map((name) => renderRow(name, counts?.[name], selected.includes(name), onToggle))
+            )}
+          </div>
         )}
-      </div>
-      <div className="divide-y divide-hairline border-y border-hairline">
-        {names.length === 0 ? (
-          <p className="px-2 py-4 text-sm text-text-muted">No matches for “{query}”.</p>
-        ) : (
-          names.map((name) => renderRow(name, counts?.[name], selected.includes(name), onToggle))
-        )}
-      </div>
-    </section>
-  );
+      </section>
+    );
+  };
 
   return (
     <DashboardLayout>
-      <form onSubmit={handleCreateTest} className="workspace-page pb-24 lg:pb-0">
+      <form onSubmit={handleCreateTest} className="workspace-page pb-44 lg:pb-0">
         <header className="workspace-header">
           <div>
             <p className="workspace-eyebrow">Question bank</p>
@@ -274,8 +307,10 @@ export default function CreateTest() {
           </aside>
         </div>
 
-        {/* Phone: the summary collapses to one line above a sticky Start bar. */}
-        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-hairline bg-background-primary px-4 py-3 lg:hidden">
+        {/* Phone: the summary collapses to one line above a sticky Start
+            bar. The bar docks ABOVE Clea's bottom dock (h-14 + safe area,
+            CleaChat) so neither fixed bar ever covers the other. */}
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 border-t border-hairline bg-background-primary px-4 py-3 lg:hidden">
           <p className="min-w-0 flex-1 truncate text-sm text-text-muted">
             {summaryScope} · <span className="font-semibold tabular-nums text-ink">{questionCount} Q · {estimatedMinutes} min</span>
           </p>

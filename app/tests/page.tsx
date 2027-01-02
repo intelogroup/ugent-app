@@ -97,8 +97,8 @@ export default function Tests() {
                         <h3 className="truncate text-sm font-semibold text-ink">{test.subject || test.system || 'Mixed'} test</h3>
                         <p className="mt-1 text-xs tabular-nums text-text-muted">
                           {test.total} questions
-                          <span className="mx-2 text-text-faint">/</span>{formatDuration(test.timeSpentSeconds)}
-                          <span className="mx-2 text-text-faint">/</span>{date.toLocaleDateString(undefined, { year: 'numeric' })}
+                          <span className="mx-2 text-text-faint">·</span>{formatDuration(test.timeSpentSeconds)}
+                          <span className="mx-2 text-text-faint">·</span>{date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </p>
                       </div>
                       <div className="flex items-center gap-3">

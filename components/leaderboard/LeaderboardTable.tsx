@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { TrophyIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 import { removeStudyBuddy, type LeaderboardRow } from '@/lib/leaderboard';
 
 interface LeaderboardTableProps {
@@ -11,11 +11,17 @@ interface LeaderboardTableProps {
 
 export default function LeaderboardTable({ rows, onChanged }: LeaderboardTableProps) {
   if (rows.length === 0) {
+    // First-run state, not a ranking (Deslop §6.09, residuals pass): no
+    // trophy, no medal language — the board is an empty record until a
+    // score or a buddy exists, and it says exactly that.
     return (
-      <div className="card text-center py-12">
-        <TrophyIcon className="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-        <p className="text-neutral-600">No leaderboard entries yet.</p>
-        <p className="text-sm text-neutral-500 mt-1">Take a quiz or add a study buddy below.</p>
+      <div className="border-y border-hairline py-10">
+        <h2 className="font-display text-xl font-semibold text-ink">No scores yet</h2>
+        <p className="mt-1 max-w-lg text-body text-text-muted">
+          This board fills in from real work: finish a test and your average
+          lands here; add a study buddy below and their record lines up
+          beside yours.
+        </p>
       </div>
     );
   }
@@ -51,12 +57,8 @@ export default function LeaderboardTable({ rows, onChanged }: LeaderboardTablePr
                   <span
                     className={`inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-semibold ${
                       row.rank === 1
-                        ? 'bg-amber-100 text-amber-700'
-                        : row.rank === 2
-                          ? 'bg-neutral-200 text-neutral-700'
-                          : row.rank === 3
-                            ? 'bg-orange-100 text-orange-700'
-                            : 'bg-neutral-100 text-neutral-600'
+                        ? 'bg-ink text-white'
+                        : 'bg-neutral-100 text-neutral-600'
                     }`}
                   >
                     {row.rank}

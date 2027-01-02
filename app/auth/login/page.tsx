@@ -3,7 +3,8 @@
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Sparkles, ArrowRight, Lock, Mail } from 'lucide-react'
+import { ArrowRightIcon, EnvelopeIcon, LockClosedIcon } from '@heroicons/react/24/outline'
+import UgentLogo from '@/components/UgentLogo'
 import { createClient } from '@/lib/supabase/client'
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -62,44 +63,35 @@ function LoginForm() {
     }
   }
 
+  // Deslop residuals (item 5): the login page joins the product's
+  // character — warm paper canvas, serif display voice, restrained blue
+  // (the submit is this screen's one filled primary), the governed icon
+  // family. The old dark navy/glow theme and the "USMLE AI Platform"
+  // tagline are retired. Auth behavior is unchanged.
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 relative overflow-hidden font-sans">
-      
-      {/* Background Radial Glow */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-cyan-600/20 to-indigo-600/20 blur-[140px] rounded-full" />
-      </div>
-
-      <div className="relative w-full max-w-md">
-        
+    <div className="flex min-h-screen items-center justify-center bg-background-secondary p-4 font-sans text-ink">
+      <div className="w-full max-w-md">
         {/* Brand Header */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-3 group mb-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-600 p-[1px] shadow-lg shadow-cyan-500/20 group-hover:shadow-cyan-500/40 transition-all">
-              <div className="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
-                <Sparkles className="w-6 h-6 text-cyan-400" />
-              </div>
-            </div>
-            <div className="text-left">
-              <span className="text-2xl font-bold tracking-tight text-white block">Ugent</span>
-              <span className="text-[10px] uppercase tracking-widest text-cyan-400 font-semibold block -mt-1">
-                USMLE AI Platform
-              </span>
-            </div>
+        <div className="mb-8 text-center">
+          <Link href="/" className="group mb-5 inline-flex items-center gap-3">
+            <UgentLogo className="h-11 w-11" />
+            <span className="text-left font-display text-[28px] font-semibold leading-none tracking-tight text-ink">
+              Ugent
+            </span>
           </Link>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Welcome Back</h1>
-          <p className="text-sm text-slate-400 mt-1">Sign in to continue your 19-week Step 1 prep</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Welcome back</h1>
+          <p className="mt-1.5 text-sm text-text-muted">Sign in to pick up where you left off</p>
         </div>
 
         {/* Card Form */}
-        <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl">
+        <div className="rounded-panel bg-background-primary p-6 shadow-card sm:p-8">
           <button
             type="button"
             onClick={handleGoogleSignIn}
             disabled={googleLoading || loading}
-            className="w-full py-2.5 px-4 rounded-xl font-semibold text-sm text-slate-900 bg-white hover:bg-slate-100 shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2.5"
+            className="pressable flex w-full items-center justify-center gap-2.5 rounded-full bg-sunken px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-neutral-200 disabled:opacity-50"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#9b9b9b" d="M23.52 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.57-5.17 3.57-8.66z" />
               <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3c-1.08.72-2.46 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.94H1.28v3.1A12 12 0 0 0 12 24z" />
               <path fill="#FBBC05" d="M5.29 14.32A7.2 7.2 0 0 1 4.91 12c0-.8.14-1.58.38-2.32V6.58H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.42z" />
@@ -108,57 +100,59 @@ function LoginForm() {
             {googleLoading ? 'Redirecting...' : 'Continue with Google'}
           </button>
 
-          <div className="flex items-center gap-3 my-5">
-            <div className="h-px flex-1 bg-white/10" />
-            <span className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">or</span>
-            <div className="h-px flex-1 bg-white/10" />
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-hairline" />
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-text-subtle">or</span>
+            <div className="h-px flex-1 bg-hairline" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label htmlFor="login-email" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <EnvelopeIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-subtle" strokeWidth={1.75} aria-hidden="true" />
                 <input
+                  id="login-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
                   placeholder="student@med.edu"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+                  className="w-full rounded-lg border border-hairline bg-background-primary py-2.5 pl-10 pr-4 text-sm text-ink transition-colors placeholder:text-text-subtle focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label htmlFor="login-password" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted">
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <LockClosedIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-subtle" strokeWidth={1.75} aria-hidden="true" />
                 <input
+                  id="login-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+                  className="w-full rounded-lg border border-hairline bg-background-primary py-2.5 pl-10 pr-4 text-sm text-ink transition-colors placeholder:text-text-subtle focus:border-action focus:outline-none focus:ring-1 focus:ring-action"
                 />
               </div>
             </div>
 
-            <div className="text-right -mt-2">
-              <Link href="/auth/forgot-password" className="text-xs text-cyan-400 font-semibold hover:underline">
+            <div className="-mt-2 text-right">
+              <Link href="/auth/forgot-password" className="text-xs font-semibold text-action-deep hover:underline">
                 Forgot password?
               </Link>
             </div>
 
             {error && (
-              <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">
+              <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700" role="alert">
                 {error}
               </div>
             )}
@@ -166,21 +160,20 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading || googleLoading}
-              className="w-full py-3 px-4 rounded-xl font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-indigo-300 hover:brightness-110 shadow-lg shadow-cyan-500/20 transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-sm mt-2"
+              className="btn-primary mt-2 flex w-full items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? 'Signing in...' : 'Sign In'}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRightIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-white/5 text-center text-xs text-slate-400">
+          <div className="mt-6 border-t border-hairline pt-6 text-center text-xs text-text-muted">
             Don&apos;t have an account?{' '}
-            <Link href="/auth/signup" className="text-cyan-400 font-semibold hover:underline">
+            <Link href="/auth/signup" className="font-semibold text-action-deep hover:underline">
               Sign up free
             </Link>
           </div>
         </div>
-
       </div>
     </div>
   )
